@@ -419,6 +419,27 @@ button.librarian-rating-star {
     cursor: pointer;
 }
 
+.librarian-note-rating .librarian-rating-stars {
+    justify-content: flex-start;
+    padding: 4px 0 8px;
+}
+
+.librarian-note-rating button.librarian-rating-star {
+    width: 36px;
+    height: 36px;
+    font-size: 26px;
+}
+
+.librarian-note-rating button.librarian-rating-star:first-child {
+    margin-left: -5px;
+}
+
+body.is-mobile .librarian-note-rating button.librarian-rating-star {
+    width: 44px;
+    height: 44px;
+    font-size: 30px;
+}
+
 button.librarian-rating-star.is-filled {
     color: var(--text-accent);
 }

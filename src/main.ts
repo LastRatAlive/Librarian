@@ -7,9 +7,10 @@ import { StatsView, STATS_VIEW_TYPE } from './StatsView';
 import { LibraryView, LIBRARY_VIEW_TYPE, LibraryState, DEFAULT_LIBRARY_STATE } from './LibraryView';
 import { ShelfSelectionModal } from './ShelfSelectionModal';
 import { DateQueryModal } from './DateQueryModal';
-import { getBooksActiveOnDate, getCompletedReadCount, getRating, toLocalDateString } from './BookUtils';
+import { getBooksActiveOnDate, toLocalDateString } from './BookUtils';
 import { QuoteModal } from './QuoteModal';
 import { RatingModal } from './RatingModal';
+import { registerNoteRating } from './NoteRating';
 
 interface BookFrontmatter {
 	type?: string;
@@ -88,6 +89,8 @@ export default class LibrarianPlugin extends Plugin {
 				void this.activateStatsView();
 			});
 		}
+
+		registerNoteRating(this);
 
 		// Register Code Block Processor
 		this.registerMarkdownCodeBlockProcessor("librarian", (source, el, ctx) => {
@@ -306,21 +309,6 @@ export default class LibrarianPlugin extends Plugin {
 		quoteBtn.onclick = () => {
 			new QuoteModal(this.app, this, file).open();
 		};
-
-		// Rating only makes sense once a book has been read. Phones don't have room for it
-		// next to the finish buttons, so there it comes back when the book is finished.
-		const rating = getRating(frontmatter);
-		const hasRoom = !(Platform.isPhone && currentlyReading);
-		if (hasRoom && (rating > 0 || getCompletedReadCount(frontmatter) > 0)) {
-			const rateBtn = buttonContainer.createEl('button', {
-				text: rating > 0 ? `★ ${rating}` : (Platform.isMobile ? '☆' : 'Rate'),
-				cls: 'librarian-btn librarian-rate-btn'
-			});
-			rateBtn.setAttribute('aria-label', rating > 0 ? 'Change rating' : 'Rate this book');
-			rateBtn.onclick = () => {
-				new RatingModal(this.app, file).open();
-			};
-		}
 	}
 
 	private async renderTaggedQuotes(el: HTMLElement, tag: string, options: Record<string, string>) {

@@ -10,6 +10,7 @@ export interface LibrarianSettings {
 	showStatsRibbon: boolean;
 	showAddBookRibbon: boolean;
 	showNoteButtons: boolean;
+	showNoteRating: boolean;
 	enabledProperties: { [key: string]: boolean };
 	additionalProperties: string;
 	readingGoal: number;
@@ -36,6 +37,7 @@ export const DEFAULT_SETTINGS: LibrarianSettings = {
 	showStatsRibbon: true,
 	showAddBookRibbon: true,
 	showNoteButtons: true,
+	showNoteRating: true,
 	enabledProperties: {
 		title: true,
 		author: true,
@@ -172,6 +174,16 @@ export class LibrarianSettingTab extends PluginSettingTab {
 				.setValue(this.plugin.settings.showNoteButtons)
 				.onChange((value) => {
 					this.plugin.settings.showNoteButtons = value;
+					void this.plugin.saveSettings();
+				}));
+
+		new Setting(containerEl)
+			.setName('Show rating in notes')
+			.setDesc('Show a star rating below the cover once you have finished a book. Tap a star to rate it. Reopen the note to see changes.')
+			.addToggle(toggle => toggle
+				.setValue(this.plugin.settings.showNoteRating)
+				.onChange((value) => {
+					this.plugin.settings.showNoteRating = value;
 					void this.plugin.saveSettings();
 				}));
 
