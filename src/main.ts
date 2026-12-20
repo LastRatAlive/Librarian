@@ -71,7 +71,7 @@ export default class LibrarianPlugin extends Plugin {
 		}
 
 		if (this.settings.showLibraryRibbon) {
-			this.addRibbonIcon('layout-grid', 'Open library', () => {
+			this.addRibbonIcon('layout-grid', 'Open book gallery', () => {
 				void this.activateLibraryView();
 			});
 		}
@@ -139,8 +139,8 @@ export default class LibrarianPlugin extends Plugin {
 		});
 
 		this.addCommand({
-			id: 'open-library',
-			name: 'Show library',
+			id: 'open-gallery',
+			name: 'Show book gallery',
 			callback: () => {
 				void this.activateLibraryView();
 			}

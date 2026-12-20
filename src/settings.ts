@@ -122,7 +122,7 @@ export class LibrarianSettingTab extends PluginSettingTab {
 			.setHeading();
 
 		new Setting(containerEl)
-			.setName('Show library ribbon icon')
+			.setName('Show book gallery ribbon icon')
 			.setDesc('Add a grid icon to the left ribbon that opens your books as a grid of covers.')
 			.addToggle(toggle => toggle
 				.setValue(this.plugin.settings.showLibraryRibbon)

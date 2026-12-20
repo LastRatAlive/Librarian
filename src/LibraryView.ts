@@ -84,7 +84,7 @@ export class LibraryView extends ItemView {
     }
 
     getDisplayText(): string {
-        return 'Library';
+        return 'Book gallery';
     }
 
     getIcon(): string {
