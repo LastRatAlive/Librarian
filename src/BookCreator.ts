@@ -15,6 +15,21 @@ export interface BookData {
     subject: string;
     id: string;
     dataSource: string;
+    /** Reading details that come with an imported book. */
+    imported?: ImportedDetails;
+}
+
+export interface ImportedDetails {
+    series: string;
+    dateAdded: string;
+    dateRead: string;
+    readCount: number;
+    currentlyReading: boolean;
+    readHistory: { start: string, end: string }[];
+    rating: number;
+    shelves: string[];
+    /** Markdown added to the end of the note. */
+    notes: string;
 }
 
 export function sanitizePathSegment(value: string): string {
@@ -39,8 +54,22 @@ export function addBook(app: App, plugin: LibrarianPlugin, book: BookData) {
 }
 
 export async function createBookNote(app: App, plugin: LibrarianPlugin, book: BookData) {
-    const dateAdded = toLocalDateString();
-    const safeTitle = book.title.replace(/[\\/:*?"<>|]/g, '');
+    try {
+        const file = await writeBookNote(app, plugin, book);
+        void app.workspace.getLeaf(false).openFile(file);
+        new Notice(`Added ${book.title} to your library`);
+    } catch (error) {
+        console.error("Error creating book note:", error);
+        new Notice("Error creating book note. Does the target folder exist?");
+    }
+}
+
+/** Creates the note for a book without opening it. Throws an error if it can't be created. */
+export async function writeBookNote(app: App, plugin: LibrarianPlugin, book: BookData): Promise<TFile> {
+    const { imported } = book;
+    const dateAdded = imported?.dateAdded || toLocalDateString();
+    // Leaves out characters that aren't allowed in file names or that break links, and very long names
+    const safeTitle = book.title.replace(/[\\/:*?"<>|#^[\]]/g, '').slice(0, 150).trim() || 'Untitled';
 
     const enabledProps = plugin.settings.enabledProperties;
     let fmLines: string[] = ["---"];
@@ -48,7 +77,8 @@ export async function createBookNote(app: App, plugin: LibrarianPlugin, book: Bo
     const addFM = (key: string, value: string | number | boolean) => {
         if (enabledProps[key]) {
             if (typeof value === 'string') {
-                fmLines.push(`${key}: "${value.replace(/"/g, '\\"')}"`);
+                // JSON strings are valid YAML, with quotes and backslashes escaped
+                fmLines.push(`${key}: ${JSON.stringify(value)}`);
             } else {
                 fmLines.push(`${key}: ${value}`);
             }
@@ -67,10 +97,25 @@ export async function createBookNote(app: App, plugin: LibrarianPlugin, book: Bo
     addFM('isbn', book.isbn);
     addFM('tags', '');
     addFM('dateAdded', dateAdded);
-    fmLines.push('readCount: 0');
-    fmLines.push('currentlyReading: false');
-    addFM('myRating', 0);
+    fmLines.push(`readCount: ${imported?.readCount ?? 0}`);
+    fmLines.push(`currentlyReading: ${imported?.currentlyReading ?? false}`);
+    // Keep a rating from an import even if new books don't get the property
+    if (imported?.rating) fmLines.push(`myRating: ${imported.rating}`);
+    else addFM('myRating', 0);
     addFM('subject', book.subject);
+
+    if (imported) {
+        // Skip anything the user adds to every book themselves, since a repeated property breaks the note
+        const addExtra = (key: string, value: unknown) => {
+            if (!new RegExp(`^${key}\\s*:`, 'm').test(plugin.settings.additionalProperties)) {
+                fmLines.push(`${key}: ${JSON.stringify(value)}`);
+            }
+        };
+        if (imported.series) addExtra('series', imported.series);
+        if (imported.dateRead) addExtra('dateRead', imported.dateRead);
+        if (imported.readHistory.length > 0) addExtra('readHistory', imported.readHistory);
+        if (imported.shelves.length > 0) addExtra('shelf', imported.shelves);
+    }
 
     if (plugin.settings.additionalProperties && plugin.settings.additionalProperties.trim()) {
         fmLines.push(plugin.settings.additionalProperties.trim());
@@ -107,6 +152,8 @@ export async function createBookNote(app: App, plugin: LibrarianPlugin, book: Bo
         body = body.split(key).join(value);
     }
 
+    if (imported?.notes) body = `${body.trimEnd()}\n\n${imported.notes}\n`;
+
     const finalContent = `${generatedFM}\n${body}`;
 
     const pathTemplate = plugin.settings.defaultBookFolder || '';
@@ -130,25 +177,18 @@ export async function createBookNote(app: App, plugin: LibrarianPlugin, book: Bo
         i++;
     }
 
-    try {
-        if (folderPath !== '') {
-            const folders = folderPath.split('/');
-            let currentPath = '';
+    if (folderPath !== '') {
+        const folders = folderPath.split('/');
+        let currentPath = '';
 
-            for (const folder of folders) {
-                currentPath = currentPath === '' ? folder : `${currentPath}/${folder}`;
-                const folderExists = app.vault.getAbstractFileByPath(currentPath);
-                if (!folderExists) {
-                    await app.vault.createFolder(currentPath);
-                }
+        for (const folder of folders) {
+            currentPath = currentPath === '' ? folder : `${currentPath}/${folder}`;
+            const folderExists = app.vault.getAbstractFileByPath(currentPath);
+            if (!folderExists) {
+                await app.vault.createFolder(currentPath);
             }
         }
-
-        const file = await app.vault.create(fullPath, finalContent);
-        void app.workspace.getLeaf(false).openFile(file);
-        new Notice(`Added ${book.title} to your library`);
-    } catch (error) {
-        console.error("Error creating book note:", error);
-        new Notice("Error creating book note. Does the target folder exist?");
     }
+
+    return app.vault.create(fullPath, finalContent);
 }

@@ -10,6 +10,7 @@ import { DateQueryModal } from './DateQueryModal';
 import { getBooksActiveOnDate, toLocalDateString } from './BookUtils';
 import { QuoteModal } from './QuoteModal';
 import { RatingModal } from './RatingModal';
+import { GoodreadsImportModal } from './GoodreadsImportModal';
 import { registerNoteRating } from './NoteRating';
 
 interface BookFrontmatter {
@@ -184,6 +185,12 @@ export default class LibrarianPlugin extends Plugin {
 			callback: () => {
 				new CustomBookModal(this.app, this).open();
 			}
+		});
+
+		this.addCommand({
+			id: 'import-goodreads',
+			name: 'Import from Goodreads',
+			callback: () => new GoodreadsImportModal(this.app, this).open()
 		});
 
 		this.addCommand({

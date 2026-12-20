@@ -7,6 +7,8 @@ export interface BookIdentity {
     author: string;
     isbn: string;
     id: string;
+    /** For example "Mistborn, #3" */
+    series?: string;
 }
 
 /** Lowercase letters and digits only, so accents, spacing and punctuation don't matter. */
@@ -43,13 +45,28 @@ function isSameTitle(a: SimpleTitle, b: SimpleTitle): boolean {
     return a.main ? [a.main, a.subtitle].includes(b.full) : [b.main, b.subtitle].includes(a.full);
 }
 
-function isSameAuthor(a: string, b: string): boolean {
-    const names = (text: string) => text.split(/,|;|&|\band\b/i).map(simplify).filter(Boolean);
-    const first = names(a);
-    const second = names(b);
+/** Splits an author line into people, and each person into the words of their name. */
+function splitAuthors(authors: string): string[][] {
+    return authors.split(/,|;|&|\band\b/i)
+        .map(name => name.split(/[\s.]+/).map(simplify).filter(word => word && !/^(jr|sr|[ivx]+)$/.test(word)))
+        .filter(words => words.length > 0);
+}
+
+/**
+ * Sources write names differently: "Kurt Vonnegut Jr.", "Liu Cixin" and "Cixin Liu", or with
+ * initials. It's enough for the last word of one name to appear in the other. Any shared author
+ * counts, since one source may list more of them than another.
+ */
+function isSameAuthor(first: string[][], second: string[][]): boolean {
     // With no author to compare, the title has to be enough
     if (first.length === 0 || second.length === 0) return true;
-    return first.some(name => second.includes(name));
+    const overlaps = (a: string[], b: string[]) => b.includes(a[a.length - 1] ?? '') || a.includes(b[b.length - 1] ?? '');
+    return first.some(a => second.some(b => overlaps(a, b)));
+}
+
+/** "The Hero of Ages (Mistborn, #3)" gives "3". Returns '' if there is no number. */
+function getSeriesNumber(text: string): string {
+    return /(?:#|,\s*)(\d+(?:\.\d+)?)\)?\s*$/.exec(text)?.[1] ?? '';
 }
 
 /** Converts an ISBN to its 13 digit form. Returns '' if it isn't a usable ISBN. */
@@ -63,20 +80,53 @@ export function normalizeIsbn(isbn: string): string {
     return `${digits}${(10 - (sum % 10)) % 10}`;
 }
 
+/** A book's details in the form used for comparing, worked out once because imports compare a lot of books. */
+interface PreparedBook {
+    name: string;
+    id: string;
+    isbn: string;
+    authors: string[][];
+    seriesNumber: string;
+    title: SimpleTitle;
+    fileTitle: SimpleTitle;
+}
+
+function prepare(book: BookIdentity, name: string): PreparedBook {
+    return {
+        name,
+        id: book.id,
+        isbn: normalizeIsbn(book.isbn),
+        authors: splitAuthors(book.author),
+        // Only trust a number in brackets at the end of a name, since titles can end in numbers too
+        seriesNumber: getSeriesNumber(book.series || (/\([^()]*\)\s*$/.exec(name)?.[0] ?? '')),
+        title: simplifyTitle(book.title),
+        fileTitle: simplifyTitle(name)
+    };
+}
+
 /**
  * How sure we are that a book is the one in an existing note: 0 is no match, 3 is certain.
  * The file name counts as well as the title, because some notes only have the series as their
  * title, such as "Star Wars" for a file called "Thrawn (Star Wars Thrawn, 1)".
  */
-export function matchBook(book: BookIdentity, existing: BookIdentity, fileName: string): number {
+function compare(book: PreparedBook, existing: PreparedBook): number {
     if (book.id && book.id === existing.id) return 3;
-    const isbn = normalizeIsbn(book.isbn);
-    if (isbn && isbn === normalizeIsbn(existing.isbn)) return 3;
-    if (!isSameAuthor(book.author, existing.author)) return 0;
+    if (book.isbn && book.isbn === existing.isbn) return 3;
 
-    const wanted = simplifyTitle(book.title);
-    const title = simplifyTitle(existing.title);
-    const file = simplifyTitle(fileName);
+    const { title: wanted } = book;
+    const { title, fileTitle: file } = existing;
+    const sameFileTitle = wanted.full !== '' && wanted.full === file.full;
+
+    if (!isSameAuthor(book.authors, existing.authors)) {
+        // Notes sometimes have the wrong author, so trust a title that is too long to be a coincidence
+        const sameTitle = sameFileTitle || wanted.full === title.full;
+        return sameTitle && wanted.full.length >= 12 ? 1 : 0;
+    }
+
+    if (sameFileTitle) return 2;
+    // Different books in a series can share part of a title, as in "Thrawn" and "Thrawn: Treason"
+    if (book.seriesNumber && existing.seriesNumber && book.seriesNumber !== existing.seriesNumber) return 0;
+
     if (isSameTitle(wanted, file)) return 2;
     if (!wanted.full || !isSameTitle(wanted, title)) return 0;
     if (wanted.full === title.full) return 1;
@@ -86,24 +136,51 @@ export function matchBook(book: BookIdentity, existing: BookIdentity, fileName: 
     return fileAgrees ? 1 : 0;
 }
 
-/** Finds the book already in the vault that matches best, or null if there isn't one. */
-export function findExistingBook(app: App, book: BookIdentity): TFile | null {
-    let best: TFile | null = null;
-    let bestScore = 0;
-    for (const file of app.vault.getMarkdownFiles()) {
-        const frontmatter = app.metadataCache.getFileCache(file)?.frontmatter as Record<string, unknown> | undefined;
-        if (frontmatter?.['type'] !== 'book') continue;
+export function matchBook(book: BookIdentity, existing: BookIdentity, fileName: string): number {
+    return compare(prepare(book, book.title), prepare(existing, fileName));
+}
 
-        const score = matchBook(book, {
-            title: toDisplayText(frontmatter['title']) || file.basename,
-            author: toDisplayText(frontmatter['author']),
-            isbn: toDisplayText(frontmatter['isbn']),
-            id: toDisplayText(frontmatter['id'])
-        }, file.basename);
-        if (score > bestScore) {
-            best = file;
-            bestScore = score;
+/** The books already in the vault, ready to be searched for matches. */
+export class ExistingBooks {
+    private books: { prepared: PreparedBook, file: TFile | null }[] = [];
+
+    constructor(app: App) {
+        for (const file of app.vault.getMarkdownFiles()) {
+            const frontmatter = app.metadataCache.getFileCache(file)?.frontmatter as Record<string, unknown> | undefined;
+            if (frontmatter?.['type'] !== 'book') continue;
+
+            const identity: BookIdentity = {
+                title: toDisplayText(frontmatter['title']) || file.basename,
+                author: toDisplayText(frontmatter['author']),
+                isbn: toDisplayText(frontmatter['isbn']),
+                id: toDisplayText(frontmatter['id'])
+            };
+            this.books.push({ prepared: prepare(identity, file.basename), file });
         }
     }
-    return best;
+
+    /** Adds a book that isn't in the vault yet, so later ones can match it too. */
+    add(book: BookIdentity, name: string) {
+        this.books.push({ prepared: prepare(book, name), file: null });
+    }
+
+    /** Returns the best match, or null if there isn't one. */
+    find(book: BookIdentity): { name: string, file: TFile | null } | null {
+        const wanted = prepare(book, book.title);
+        let best: { prepared: PreparedBook, file: TFile | null } | null = null;
+        let bestScore = 0;
+        for (const existing of this.books) {
+            const score = compare(wanted, existing.prepared);
+            if (score > bestScore) {
+                best = existing;
+                bestScore = score;
+            }
+        }
+        return best ? { name: best.prepared.name, file: best.file } : null;
+    }
+}
+
+/** Finds the book already in the vault that matches best, or null if there isn't one. */
+export function findExistingBook(app: App, book: BookIdentity): TFile | null {
+    return new ExistingBooks(app).find(book)?.file ?? null;
 }

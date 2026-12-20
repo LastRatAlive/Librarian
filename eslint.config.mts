@@ -22,6 +22,12 @@ export default tseslint.config(
 		},
 	},
 	...obsidianmd.configs.recommended,
+	{
+		files: ["src/**/*.ts"],
+		rules: {
+			"obsidianmd/ui/sentence-case": ["error", { brands: ["Goodreads", "Markdown", "My Books"] }],
+		},
+	},
 	globalIgnores([
 		"node_modules",
 		"dist",

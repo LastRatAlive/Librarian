@@ -1,5 +1,6 @@
 import { App, Notice, PluginSettingTab, Setting, TFile, TFolder, AbstractInputSuggest } from "obsidian";
 import LibrarianPlugin from "./main";
+import { GoodreadsImportModal } from "./GoodreadsImportModal";
 
 export interface LibrarianSettings {
 	defaultBookFolder: string;
@@ -100,6 +101,13 @@ export class LibrarianSettingTab extends PluginSettingTab {
 			'{{subject}} - Primary subject/genre from Open Library',
 		];
 		folderVars.forEach(v => folderVarList.createEl('li', { text: v }));
+
+		new Setting(containerEl)
+			.setName('Import from Goodreads')
+			.setDesc('Add books, ratings, shelves and read dates from a Goodreads library export.')
+			.addButton(btn => btn
+				.setButtonText('Import')
+				.onClick(() => new GoodreadsImportModal(this.app, this.plugin).open()));
 
 		new Setting(containerEl)
 			.setName('Reading challenge')

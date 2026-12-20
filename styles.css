@@ -260,6 +260,49 @@ button.librarian-rating-row:disabled {
     border-radius: 6px;
 }
 
+.librarian-import-error {
+    color: var(--text-error);
+}
+
+.librarian-import-group {
+    margin-bottom: 12px;
+}
+
+.librarian-import-group summary {
+    font-weight: var(--font-semibold);
+    cursor: pointer;
+    padding: 6px 0;
+}
+
+.librarian-import-list {
+    max-height: 45vh;
+    overflow-y: auto;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-s);
+}
+
+.librarian-import-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+}
+
+.librarian-import-row input {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+.librarian-import-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.librarian-import-details {
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller);
+}
+
 .librarian-duplicate-path {
     color: var(--text-muted);
     font-size: var(--font-ui-small);
