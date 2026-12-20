@@ -67,12 +67,12 @@ readHistory:
 
 ### Moving From Goodreads
 
-1. On the Goodreads website, open **My Books** and export your library from the import and export page.
+1. On the Goodreads website, open **My Books** and export your library from the import and export page. You may have to do this on a computer, not in the Goodreads app. Then copy the file to the device you use Obsidian on.
 2. In Obsidian, run **Import from Goodreads** from the command palette and choose the file.
 3. Check the list and select **Add**. Books you already have are left unticked, and existing notes aren't changed.
 4. Goodreads exports don't include covers, so run **Find missing covers** afterwards. This can take a few minutes for a large library.
 
-To go the other way, run **Export to Goodreads**. It saves a file in the top folder of your vault, which you can upload on the [Goodreads import page](https://www.goodreads.com/review/import). Goodreads may not find books without an ISBN, so the export lists them for you. If you already have books on Goodreads, export them from there first as a backup.
+To go the other way, run **Export to Goodreads**. It saves a file in the top folder of your vault, which you can upload on the [Goodreads import page](https://www.goodreads.com/review/import). This may also have to be done on a computer. Goodreads may not find books without an ISBN, so the export lists them for you. If you already have books on Goodreads, export them from there first as a backup.
 
 ### The `librarian` Code Block
 
