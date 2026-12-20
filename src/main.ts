@@ -51,12 +51,9 @@ export default class LibrarianPlugin extends Plugin {
 			})
 		);
 
-		// Also check the currently active file on load + init views
+		// Also check the currently active file on load
 		this.app.workspace.onLayoutReady(() => {
 			this.updateAllViews();
-
-			// Auto-initialize sidebar views if they don't exist yet
-			void this.activateShelfView();
 		});
 
 		// Add Ribbon Icons
@@ -190,6 +187,12 @@ export default class LibrarianPlugin extends Plugin {
 			name: 'Didn\'t finish reading (update frontmatter)',
 			checkCallback: (checking: boolean) => this.runCommand(checking, 'dnf')
 		});
+	}
+
+	// Runs only when the user enables the plugin, not on every vault load.
+	// After that, Obsidian restores the view as part of the saved workspace.
+	onUserEnable() {
+		void this.activateShelfView();
 	}
 
 	onunload() {
