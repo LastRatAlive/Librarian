@@ -29,6 +29,14 @@ export function getCompletedReadCount(frontmatter: Record<string, unknown>): num
     return inProgress ? Math.max(0, readCount - 1) : readCount;
 }
 
+export const MAX_RATING = 5;
+
+/** The user's rating, or 0 if the book isn't rated. */
+export function getRating(frontmatter: Record<string, unknown> | undefined): number {
+    const rating = Number(frontmatter?.['myRating']);
+    return isNaN(rating) ? 0 : Math.min(MAX_RATING, Math.max(0, rating));
+}
+
 /** Date a book was last finished, falling back to dateRead and then dateAdded. Empty if there is none. */
 export function getLatestReadDate(frontmatter: Record<string, unknown> | undefined): string {
     if (!frontmatter) return '';

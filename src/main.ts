@@ -7,8 +7,9 @@ import { StatsView, STATS_VIEW_TYPE } from './StatsView';
 import { LibraryView, LIBRARY_VIEW_TYPE, LibraryState, DEFAULT_LIBRARY_STATE } from './LibraryView';
 import { ShelfSelectionModal } from './ShelfSelectionModal';
 import { DateQueryModal } from './DateQueryModal';
-import { getBooksActiveOnDate, toLocalDateString } from './BookUtils';
+import { getBooksActiveOnDate, getCompletedReadCount, getRating, toLocalDateString } from './BookUtils';
 import { QuoteModal } from './QuoteModal';
+import { RatingModal } from './RatingModal';
 
 interface BookFrontmatter {
 	type?: string;
@@ -208,6 +209,17 @@ export default class LibrarianPlugin extends Plugin {
 			name: 'Didn\'t finish reading (update frontmatter)',
 			checkCallback: (checking: boolean) => this.runCommand(checking, 'dnf')
 		});
+
+		this.addCommand({
+			id: 'rate-book',
+			name: 'Rate book',
+			checkCallback: (checking: boolean) => {
+				const file = this.app.workspace.getActiveViewOfType(MarkdownView)?.file;
+				if (!file || this.app.metadataCache.getFileCache(file)?.frontmatter?.['type'] !== 'book') return false;
+				if (!checking) new RatingModal(this.app, file).open();
+				return true;
+			}
+		});
 	}
 
 	// Runs only when the user enables the plugin, not on every vault load.
@@ -294,6 +306,19 @@ export default class LibrarianPlugin extends Plugin {
 		quoteBtn.onclick = () => {
 			new QuoteModal(this.app, this, file).open();
 		};
+
+		// Rating only makes sense once a book has been read
+		const rating = getRating(frontmatter);
+		if (rating > 0 || getCompletedReadCount(frontmatter) > 0) {
+			const rateBtn = buttonContainer.createEl('button', {
+				text: rating > 0 ? `★ ${rating}` : (Platform.isMobile ? '☆' : 'Rate'),
+				cls: 'librarian-btn librarian-rate-btn'
+			});
+			rateBtn.setAttribute('aria-label', rating > 0 ? 'Change rating' : 'Rate this book');
+			rateBtn.onclick = () => {
+				new RatingModal(this.app, file).open();
+			};
+		}
 	}
 
 	private async renderTaggedQuotes(el: HTMLElement, tag: string, options: Record<string, string>) {

@@ -370,9 +370,57 @@ button.librarian-library-status.is-active {
     text-overflow: ellipsis;
 }
 
-.librarian-book-rating {
+button.librarian-book-rating {
+    display: block;
+    width: auto;
+    height: auto;
+    margin: 0 -4px;
+    padding: 4px;
+    border: none;
+    background: none;
+    box-shadow: none;
     color: var(--text-accent);
-    font-size: var(--font-ui-smaller);
+    font-size: var(--font-ui-small);
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+button.librarian-book-rating.is-unrated {
+    color: var(--text-faint);
+}
+
+@media (hover: hover) {
+    button.librarian-book-rating:hover {
+        background-color: var(--background-modifier-hover);
+        color: var(--text-accent);
+    }
+}
+
+.librarian-rating-book {
+    margin-top: 0;
+    color: var(--text-muted);
+}
+
+.librarian-rating-stars {
+    display: flex;
+    justify-content: center;
+}
+
+button.librarian-rating-star {
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    border: none;
+    background: none;
+    box-shadow: none;
+    color: var(--text-faint);
+    font-size: 36px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+button.librarian-rating-star.is-filled {
+    color: var(--text-accent);
 }
 
 body.is-phone .librarian-library-toolbar {
@@ -392,6 +440,10 @@ body.is-phone button.librarian-library-status {
 
 body.is-phone .librarian-library-count {
     margin-left: auto;
+}
+
+body.is-phone button.librarian-book-rating {
+    padding: 6px 4px 8px;
 }
 
 body.is-phone .librarian-library-scroll {

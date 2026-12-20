@@ -17,6 +17,7 @@ Librarian transforms Obsidian into a sophisticated reading journal. It automates
 ### Reading Lifecycle Tracking
 - **State Management**: Track books through "To-Read", "Currently Reading", "Finished", and "DNF" (Did Not Finish) states.
 - **Session Logging**: Automatically records start and end dates for every reading session, supporting multiple re-reads.
+- **Star Ratings**: Rate books from one to five stars from the note header, the book gallery, or the command palette.
 - **Header Actions**: Injects functional UI elements directly into the Obsidian note header for frictionless state updates.
 
 ### Library Organization & Visualization

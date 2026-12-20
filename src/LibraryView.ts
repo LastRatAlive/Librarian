@@ -1,6 +1,7 @@
 import { ItemView, WorkspaceLeaf, TFile, debounce } from 'obsidian';
 import LibrarianPlugin from './main';
-import { getCompletedReadCount, getLatestReadDate } from './BookUtils';
+import { getCompletedReadCount, getLatestReadDate, getRating, MAX_RATING } from './BookUtils';
+import { RatingModal } from './RatingModal';
 
 export const LIBRARY_VIEW_TYPE = 'librarian-library-view';
 
@@ -193,7 +194,6 @@ export class LibraryView extends ItemView {
     private readBook(file: TFile, frontmatter: Record<string, unknown>): LibraryBook {
         const shelf = frontmatter['shelf'];
         const shelves = (Array.isArray(shelf) ? shelf : [shelf]).filter((s): s is string => typeof s === 'string' && s !== '');
-        const rating = Number(frontmatter['myRating']);
         const reading = frontmatter['currentlyReading'] === true || frontmatter['currentlyReading'] === 'true';
 
         return {
@@ -201,7 +201,7 @@ export class LibraryView extends ItemView {
             title: toDisplayText(frontmatter['title']) || file.basename,
             author: toDisplayText(frontmatter['author']),
             cover: this.getCoverUrl(frontmatter['image'] || frontmatter['cover'], file),
-            rating: isNaN(rating) ? 0 : rating,
+            rating: getRating(frontmatter),
             reading,
             finished: getCompletedReadCount(frontmatter) > 0,
             shelves,
@@ -298,7 +298,7 @@ export class LibraryView extends ItemView {
     }
 
     private getCard(book: LibraryBook): HTMLElement {
-        const signature = JSON.stringify([book.title, book.author, book.cover, book.rating, book.reading]);
+        const signature = JSON.stringify([book.title, book.author, book.cover, book.rating, book.reading, book.finished]);
         const cached = this.cards.get(book.file.path);
         if (cached && cached.signature === signature) return cached.el;
 
@@ -344,14 +344,25 @@ export class LibraryView extends ItemView {
 
         card.createDiv({ text: book.title, cls: 'librarian-book-title' });
         if (book.author) card.createDiv({ text: book.author, cls: 'librarian-book-author' });
-        if (book.rating > 0) {
-            const stars = Math.min(5, Math.max(1, Math.round(book.rating)));
-            card.createDiv({
-                text: '★'.repeat(stars) + '☆'.repeat(5 - stars),
-                cls: 'librarian-book-rating',
-                attr: { 'aria-label': `Rated ${book.rating} out of 5` }
-            });
-        }
+        if (book.rating > 0 || book.finished) this.addRatingButton(card, book);
         return card;
+    }
+
+    private addRatingButton(card: HTMLElement, book: LibraryBook) {
+        const stars = Math.round(book.rating);
+        const button = card.createEl('button', {
+            text: '★'.repeat(stars) + '☆'.repeat(MAX_RATING - stars),
+            cls: 'librarian-book-rating',
+            attr: { 'aria-label': book.rating > 0 ? `Rated ${book.rating} out of ${MAX_RATING}. Change rating` : 'Rate this book' }
+        });
+        button.toggleClass('is-unrated', book.rating === 0);
+
+        // Keep the card underneath from opening the note
+        button.onclick = (e) => {
+            e.stopPropagation();
+            new RatingModal(this.app, book.file).open();
+        };
+        button.onauxclick = (e) => e.stopPropagation();
+        button.onkeydown = (e) => e.stopPropagation();
     }
 }
