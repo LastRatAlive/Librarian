@@ -1,6 +1,6 @@
 {
 	"name": "librarian",
-	"version": "1.0.2",
+	"version": "1.1.0",
 	"description": "Book tracking native to your vault. Like Goodreads, but for your notes.",
 	"main": "main.js",
 	"type": "module",
