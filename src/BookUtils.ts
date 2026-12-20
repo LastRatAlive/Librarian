@@ -29,6 +29,25 @@ export function getCompletedReadCount(frontmatter: Record<string, unknown>): num
     return inProgress ? Math.max(0, readCount - 1) : readCount;
 }
 
+/** Date a book was last finished, falling back to dateRead and then dateAdded. Empty if there is none. */
+export function getLatestReadDate(frontmatter: Record<string, unknown> | undefined): string {
+    if (!frontmatter) return '';
+
+    let latestDate = '';
+    const history = frontmatter['readHistory'];
+    if (Array.isArray(history)) {
+        for (const session of history as ReadSession[]) {
+            if (session?.end && session.end !== 'DNF' && session.end > latestDate) {
+                latestDate = session.end;
+            }
+        }
+    }
+    if (latestDate) return latestDate;
+
+    const fallback = frontmatter['dateRead'] || frontmatter['dateAdded'];
+    return typeof fallback === 'string' ? fallback : '';
+}
+
 export function getBooksActiveOnDate(app: App, dateString: string): TFile[] {
     const selectedDate = new Date(dateString);
     if (isNaN(selectedDate.getTime())) {

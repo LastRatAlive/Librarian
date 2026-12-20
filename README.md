@@ -22,6 +22,7 @@ Librarian transforms Obsidian into a sophisticated reading journal. It automates
 ### Library Organization & Visualization
 - **Bookshelves**: Group books into custom shelves (e.g., "Reference", "Philosophy", "2024 Queue").
 - **Dynamic Folder Organization**: Use placeholders like `{{author}}`, `{{year}}`, or `{{subject}}` in your default folder path to automatically sort new books into subfolders.
+- **Cover Grid**: Browse your whole library as a grid of covers, with search, status and shelf filters, and sorting.
 - **Sidebar Views**: Dedicated views for browsing your library by shelf and analyzing reading statistics.
 - **Statistical Analysis**: Track total pages read, unique books completed, and drill down into specific date ranges. Lists are automatically sorted by most recently read.
 - **Reading Challenge**: Set a personal yearly reading goal and track your progress in the Reading Stats view, complete with historical data from previous years.

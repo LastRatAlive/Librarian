@@ -4,6 +4,7 @@ import { BookSearchModal } from './BookSearchModal';
 import { CustomBookModal } from './CustomBookModal';
 import { ShelfView, SHELF_VIEW_TYPE } from './ShelfView';
 import { StatsView, STATS_VIEW_TYPE } from './StatsView';
+import { LibraryView, LIBRARY_VIEW_TYPE, LibraryState, DEFAULT_LIBRARY_STATE } from './LibraryView';
 import { ShelfSelectionModal } from './ShelfSelectionModal';
 import { DateQueryModal } from './DateQueryModal';
 import { getBooksActiveOnDate, toLocalDateString } from './BookUtils';
@@ -23,6 +24,7 @@ interface BookFrontmatter {
 
 export default class LibrarianPlugin extends Plugin {
 	settings: LibrarianSettings;
+	libraryState: LibraryState = { ...DEFAULT_LIBRARY_STATE };
 
 	async onload() {
 		await this.loadSettings();
@@ -35,6 +37,11 @@ export default class LibrarianPlugin extends Plugin {
 		this.registerView(
 			STATS_VIEW_TYPE,
 			(leaf) => new StatsView(leaf, this)
+		);
+
+		this.registerView(
+			LIBRARY_VIEW_TYPE,
+			(leaf) => new LibraryView(leaf, this)
 		);
 
 		// Check when a file is opened
@@ -60,6 +67,12 @@ export default class LibrarianPlugin extends Plugin {
 		if (this.settings.showAddBookRibbon) {
 			this.addRibbonIcon('plus-with-circle', 'Add book', () => {
 				new BookSearchModal(this.app, this).open();
+			});
+		}
+
+		if (this.settings.showLibraryRibbon) {
+			this.addRibbonIcon('layout-grid', 'Open library', () => {
+				void this.activateLibraryView();
 			});
 		}
 
@@ -122,6 +135,14 @@ export default class LibrarianPlugin extends Plugin {
 						void this.app.workspace.getLeaf(e.ctrlKey || e.metaKey).openFile(book);
 					};
 				}
+			}
+		});
+
+		this.addCommand({
+			id: 'open-library',
+			name: 'Show library',
+			callback: () => {
+				void this.activateLibraryView();
 			}
 		});
 
@@ -409,6 +430,17 @@ export default class LibrarianPlugin extends Plugin {
 
 	async saveSettings() {
 		await this.saveData(this.settings);
+	}
+
+	async activateLibraryView() {
+		const { workspace } = this.app;
+
+		let leaf = workspace.getLeavesOfType(LIBRARY_VIEW_TYPE)[0];
+		if (!leaf) {
+			leaf = workspace.getLeaf('tab');
+			await leaf.setViewState({ type: LIBRARY_VIEW_TYPE, active: true });
+		}
+		void workspace.revealLeaf(leaf);
 	}
 
 	async activateShelfView() {

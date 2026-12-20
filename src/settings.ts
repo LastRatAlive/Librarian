@@ -5,6 +5,7 @@ export interface LibrarianSettings {
 	defaultBookFolder: string;
 	templatePath: string;
 	bookTemplate: string;
+	showLibraryRibbon: boolean;
 	showShelfRibbon: boolean;
 	showStatsRibbon: boolean;
 	showAddBookRibbon: boolean;
@@ -30,6 +31,7 @@ export const DEFAULT_SETTINGS: LibrarianSettings = {
 ## Notes
 - 
 `,
+	showLibraryRibbon: true,
 	showShelfRibbon: true,
 	showStatsRibbon: true,
 	showAddBookRibbon: true,
@@ -118,6 +120,17 @@ export class LibrarianSettingTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName('Interface adjustments')
 			.setHeading();
+
+		new Setting(containerEl)
+			.setName('Show library ribbon icon')
+			.setDesc('Add a grid icon to the left ribbon that opens your books as a grid of covers.')
+			.addToggle(toggle => toggle
+				.setValue(this.plugin.settings.showLibraryRibbon)
+				.onChange((value) => {
+					this.plugin.settings.showLibraryRibbon = value;
+					void this.plugin.saveSettings();
+					new Notice('Please reload the plugin to see ribbon changes');
+				}));
 
 		new Setting(containerEl)
 			.setName('Show bookshelves ribbon icon')

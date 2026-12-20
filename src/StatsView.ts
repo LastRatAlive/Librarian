@@ -1,6 +1,6 @@
 import { ItemView, WorkspaceLeaf, TFile } from 'obsidian';
 import LibrarianPlugin from './main';
-import { getCompletedReadCount } from './BookUtils';
+import { getCompletedReadCount, getLatestReadDate } from './BookUtils';
 
 export const STATS_VIEW_TYPE = 'librarian-stats-view';
 
@@ -238,36 +238,11 @@ export class StatsView extends ItemView {
         }
     }
 
-    private getLatestReadDate(file: TFile): string {
-        const cache = this.app.metadataCache.getFileCache(file);
-        const frontmatter = cache?.frontmatter;
-        if (!frontmatter) return "";
-
-        let latestDate = "";
-
-        if (frontmatter['readHistory'] && Array.isArray(frontmatter['readHistory'])) {
-            for (const session of (frontmatter['readHistory'] as { start: string, end: string }[])) {
-                if (session.end && session.end !== "DNF" && session.end > latestDate) {
-                    latestDate = session.end;
-                }
-            }
-        }
-
-        if (!latestDate) {
-            const dateStr = (frontmatter['dateRead'] || frontmatter['dateAdded']) as string | undefined;
-            if (typeof dateStr === 'string' && dateStr) {
-                latestDate = dateStr;
-            }
-        }
-
-        return latestDate;
-    }
-
     private sortBooksByMostRecentlyRead(books: TFile[]): TFile[] {
         // Create a copy to avoid mutating the original array
         return [...books].sort((a, b) => {
-            const dateA = this.getLatestReadDate(a);
-            const dateB = this.getLatestReadDate(b);
+            const dateA = getLatestReadDate(this.app.metadataCache.getFileCache(a)?.frontmatter);
+            const dateB = getLatestReadDate(this.app.metadataCache.getFileCache(b)?.frontmatter);
 
             if (!dateA && !dateB) return 0;
             if (!dateA) return 1; // a goes to bottom
