@@ -1,5 +1,5 @@
 import { normalizeIsbn } from './BookMatch';
-import { getCompletedReadCount, getRating, toDisplayText } from './BookUtils';
+import { getBookTitle, getCompletedReadCount, getRating, toDisplayText } from './BookUtils';
 
 /** The columns of Goodreads' own library export, in the same order. */
 const COLUMNS = [
@@ -43,16 +43,6 @@ function wasAbandoned(frontmatter: Record<string, unknown>): boolean {
     return (history as ({ end?: unknown } | null)[])[history.length - 1]?.end === 'DNF';
 }
 
-/** Some notes only have the series as their title, as in "Star Wars" for "Dark Disciple (Star Wars)". */
-function getTitle(frontmatter: Record<string, unknown>, fileName: string): string {
-    const title = toDisplayText(frontmatter['title']) || fileName;
-    const parts = /^(.+?)\s*\(([^()]*)\)$/.exec(fileName);
-    const name = parts?.[1] ?? '';
-    const series = parts?.[2] ?? '';
-    const isSeriesName = series.toLowerCase().startsWith(title.toLowerCase()) && !name.toLowerCase().includes(title.toLowerCase());
-    return isSeriesName ? name : title;
-}
-
 /** The text under a "Review" heading, up to the next heading of the same level or higher. */
 export function getReview(content: string): string {
     const lines = content.split(/\r?\n/);
@@ -92,7 +82,7 @@ export function toGoodreadsRow(frontmatter: Record<string, unknown>, fileName: s
     if (status !== 'read') shelves.push(status);
 
     const series = toDisplayText(frontmatter['series']);
-    const title = getTitle(frontmatter, fileName);
+    const title = getBookTitle(frontmatter, fileName);
     const year = /\d{4}/.exec(toDisplayText(frontmatter['year']))?.[0] ?? '';
     const bookId = toDisplayText(frontmatter['dataSource'] === 'Goodreads' ? frontmatter['id'] : frontmatter['goodreadsId']);
     const pages = parseInt(toDisplayText(frontmatter['pages'])) || 0;

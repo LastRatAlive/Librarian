@@ -12,6 +12,7 @@ import { QuoteModal } from './QuoteModal';
 import { RatingModal } from './RatingModal';
 import { GoodreadsImportModal } from './GoodreadsImportModal';
 import { GoodreadsExportModal } from './GoodreadsExportModal';
+import { CoverFinderModal } from './CoverFinderModal';
 import { registerNoteRating } from './NoteRating';
 
 interface BookFrontmatter {
@@ -198,6 +199,12 @@ export default class LibrarianPlugin extends Plugin {
 			id: 'export-goodreads',
 			name: 'Export to Goodreads',
 			callback: () => new GoodreadsExportModal(this.app).open()
+		});
+
+		this.addCommand({
+			id: 'find-covers',
+			name: 'Find missing covers',
+			callback: () => new CoverFinderModal(this.app, this).open()
 		});
 
 		this.addCommand({

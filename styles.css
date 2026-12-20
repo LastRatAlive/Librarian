@@ -308,6 +308,55 @@ button.librarian-rating-row:disabled {
     font-size: var(--font-ui-smaller);
 }
 
+.librarian-cover-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 12px;
+    max-height: 55vh;
+    overflow-y: auto;
+    margin-bottom: 12px;
+}
+
+.librarian-cover-option {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: var(--font-ui-small);
+}
+
+.librarian-cover-option.is-unselected img {
+    opacity: 0.35;
+}
+
+.librarian-cover-frame {
+    position: relative;
+    aspect-ratio: 2 / 3;
+    background: var(--background-secondary);
+    border-radius: var(--radius-s);
+    overflow: hidden;
+    margin-bottom: 4px;
+}
+
+.librarian-cover-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.librarian-cover-frame input {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    margin: 0;
+    z-index: 1;
+}
+
+.librarian-cover-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
 .librarian-duplicate-path {
     color: var(--text-muted);
     font-size: var(--font-ui-small);

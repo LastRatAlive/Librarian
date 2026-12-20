@@ -2,6 +2,7 @@ import { App, Notice, PluginSettingTab, Setting, TFile, TFolder, AbstractInputSu
 import LibrarianPlugin from "./main";
 import { GoodreadsImportModal } from "./GoodreadsImportModal";
 import { GoodreadsExportModal } from "./GoodreadsExportModal";
+import { CoverFinderModal } from "./CoverFinderModal";
 
 export interface LibrarianSettings {
 	defaultBookFolder: string;
@@ -116,6 +117,13 @@ export class LibrarianSettingTab extends PluginSettingTab {
 			.addButton(btn => btn
 				.setButtonText('Export')
 				.onClick(() => new GoodreadsExportModal(this.app).open()));
+
+		new Setting(containerEl)
+			.setName('Find missing covers')
+			.setDesc('Look up covers for the books that don\'t have one.')
+			.addButton(btn => btn
+				.setButtonText('Find')
+				.onClick(() => new CoverFinderModal(this.app, this.plugin).open()));
 
 		new Setting(containerEl)
 			.setName('Reading challenge')

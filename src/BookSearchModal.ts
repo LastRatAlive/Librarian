@@ -13,7 +13,7 @@ interface BookSearchResult {
     subject?: string[];
 }
 
-function describeSearchError(error: unknown): string {
+export function describeSearchError(error: unknown): string {
     // requestUrl sets a status on the error when the server replied; otherwise it never got through
     const status = (error as { status?: number } | null)?.status;
     if (status === 429) {

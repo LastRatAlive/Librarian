@@ -39,6 +39,16 @@ export function toDisplayText(value: unknown): string {
         .trim();
 }
 
+/** Some notes only have the series as their title, as in "Star Wars" for "Dark Disciple (Star Wars)". */
+export function getBookTitle(frontmatter: Record<string, unknown>, fileName: string): string {
+    const title = toDisplayText(frontmatter['title']) || fileName;
+    const parts = /^(.+?)\s*\(([^()]*)\)$/.exec(fileName);
+    const name = parts?.[1] ?? '';
+    const series = parts?.[2] ?? '';
+    const isSeriesName = series.toLowerCase().startsWith(title.toLowerCase()) && !name.toLowerCase().includes(title.toLowerCase());
+    return isSeriesName ? name : title;
+}
+
 export const MAX_RATING = 5;
 
 /** The user's rating, or 0 if the book isn't rated. */
