@@ -1,6 +1,7 @@
 import { App, Notice, TFile } from 'obsidian';
 import LibrarianPlugin from './main';
 import { DEFAULT_SETTINGS } from './settings';
+import { toLocalDateString } from './BookUtils';
 
 export interface BookData {
     title: string;
@@ -28,7 +29,7 @@ export function resolveFolderPath(template: string, vars: Record<string, string>
 }
 
 export async function createBookNote(app: App, plugin: LibrarianPlugin, book: BookData) {
-    const dateAdded = new Date().toISOString().split('T')[0] ?? "";
+    const dateAdded = toLocalDateString();
     const safeTitle = book.title.replace(/[\\/:*?"<>|]/g, '');
 
     const enabledProps = plugin.settings.enabledProperties;
@@ -87,7 +88,9 @@ export async function createBookNote(app: App, plugin: LibrarianPlugin, book: Bo
         '{{cover_image}}': book.cover ? `![](${book.cover})` : '',
         '{{isbn}}': book.isbn,
         '{{id}}': book.id,
-        '{{dateAdded}}': dateAdded
+        '{{dateAdded}}': dateAdded,
+        '{{subject}}': book.subject,
+        '{{firstLetter}}': book.title.charAt(0).toUpperCase()
     };
 
     for (const [key, value] of Object.entries(placeholders)) {

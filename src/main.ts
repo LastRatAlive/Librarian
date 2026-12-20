@@ -6,7 +6,7 @@ import { ShelfView, SHELF_VIEW_TYPE } from './ShelfView';
 import { StatsView, STATS_VIEW_TYPE } from './StatsView';
 import { ShelfSelectionModal } from './ShelfSelectionModal';
 import { DateQueryModal } from './DateQueryModal';
-import { getBooksActiveOnDate } from './BookUtils';
+import { getBooksActiveOnDate, toLocalDateString } from './BookUtils';
 import { QuoteModal } from './QuoteModal';
 
 interface BookFrontmatter {
@@ -94,7 +94,7 @@ export default class LibrarianPlugin extends Plugin {
 
 			let dateStr = options.date || "";
 			if (!dateStr || dateStr === 'today') {
-				dateStr = new Date().toISOString().split('T')[0] ?? "";
+				dateStr = toLocalDateString();
 			}
 
 			const books = getBooksActiveOnDate(this.app, dateStr);
@@ -299,12 +299,19 @@ export default class LibrarianPlugin extends Plugin {
 			container.createEl('div', { text: `Quotes tagged: ${tag}`, cls: 'librarian-block-title librarian-view-header' });
 		}
 
+		const parsedLimit = parseInt(options.limit ?? '');
+		const limit = isNaN(parsedLimit) ? Infinity : parsedLimit;
+		let shown = 0;
+
 		const fragment = document.createDocumentFragment();
 		for (const file of filesWithTag) {
+			if (shown >= limit) break;
 			const content = await this.app.vault.read(file);
 			const quoteLines = content.split("\n").filter(line => line.startsWith(">") && (line.includes(`tag: ${tag}`) || line.includes(`#${tag}`)));
 
 			for (const quote of quoteLines) {
+				if (shown >= limit) break;
+				shown++;
 				const quoteEl = fragment.createEl('blockquote', { cls: 'librarian-tag-quote' });
 				quoteEl.setText(quote.replace(/^>\s*/, '').replace(/tag:.*|#\S+/g, '').trim());
 				const source = fragment.createEl('p', { cls: 'librarian-quote-source' });
@@ -331,7 +338,7 @@ export default class LibrarianPlugin extends Plugin {
 	}
 
 	private async performAction(file: TFile, action: 'start' | 'finish' | 'dnf') {
-		const today = new Date().toISOString().split('T')[0] ?? "";
+		const today = toLocalDateString();
 
 		await this.app.fileManager.processFrontMatter(file, (fm: BookFrontmatter) => {
 			if (action === 'start') {

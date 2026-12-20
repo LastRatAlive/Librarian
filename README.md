@@ -116,7 +116,7 @@ Create a markdown file (e.g., `templates/book-template.md`) with the following c
 
 ## Installation
 
-### From Community Plugins (Not Yet Available)
+### From Community Plugins
 1. Open Obsidian **Settings** > **Community Plugins**.
 2. Click **Browse** and search for "Librarian".
 3. Click **Install**, then **Enable**.
@@ -136,7 +136,7 @@ Create a markdown file (e.g., `templates/book-template.md`) with the following c
 
 ## Roadmap
 
-The following features are planned for future releases. Development will begin once the plugin is available in the Community Plugins directory.
+The following features are planned for future releases.
 
 ### Goodreads Import / Export
 Migrate your existing reading history into Librarian from a Goodreads CSV export, or export your library back out. Goodreads data does not map cleanly to Open Library metadata, so this feature will *hopefully* include careful handling of edge cases such as missing ISBNs, mismatched titles, and multi-read histories.

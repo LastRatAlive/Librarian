@@ -5,6 +5,30 @@ interface ReadSession {
     end: string;
 }
 
+/** Formats a date as YYYY-MM-DD in the user's own time zone (toISOString would use UTC). */
+export function toLocalDateString(date: Date = new Date()): string {
+    const year = date.getFullYear().toString().padStart(4, '0');
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const day = date.getDate().toString().padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+/**
+ * Number of times a book has been read to the end. readCount goes up when a read
+ * is started, so a read that is still in progress has to be taken off again.
+ */
+export function getCompletedReadCount(frontmatter: Record<string, unknown>): number {
+    const readCount = parseInt((frontmatter['readCount'] as string | number | undefined)?.toString() ?? '0') || 0;
+    const isReading = frontmatter['currentlyReading'] === true || frontmatter['currentlyReading'] === 'true';
+    if (!isReading) return readCount;
+
+    const history = frontmatter['readHistory'];
+    const sessions = Array.isArray(history) ? history as ReadSession[] : [];
+    const lastSession = sessions[sessions.length - 1];
+    const inProgress = lastSession !== undefined && !lastSession?.end;
+    return inProgress ? Math.max(0, readCount - 1) : readCount;
+}
+
 export function getBooksActiveOnDate(app: App, dateString: string): TFile[] {
     const selectedDate = new Date(dateString);
     if (isNaN(selectedDate.getTime())) {

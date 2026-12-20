@@ -1,6 +1,6 @@
 import { App, Modal, Setting, Notice } from 'obsidian';
 import LibrarianPlugin from './main';
-import { getBooksActiveOnDate } from './BookUtils';
+import { getBooksActiveOnDate, toLocalDateString } from './BookUtils';
 
 export class DateQueryModal extends Modal {
     plugin: LibrarianPlugin;
@@ -9,7 +9,7 @@ export class DateQueryModal extends Modal {
     constructor(app: App, plugin: LibrarianPlugin) {
         super(app);
         this.plugin = plugin;
-        this.queryDate = new Date().toISOString().split('T')[0] || ''; // Default to today
+        this.queryDate = toLocalDateString(); // Default to today
     }
 
     onOpen() {

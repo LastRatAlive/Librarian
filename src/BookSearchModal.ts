@@ -13,6 +13,19 @@ interface BookSearchResult {
     subject?: string[];
 }
 
+function describeSearchError(error: unknown): string {
+    // requestUrl sets a status on the error when the server replied; otherwise it never got through
+    const status = (error as { status?: number } | null)?.status;
+    if (status === 429) {
+        return 'Open Library is limiting searches right now. Please wait a minute and try again.';
+    }
+    if (status) {
+        return `Open Library returned an error (HTTP ${status}). Please try again later.`;
+    }
+    const detail = error instanceof Error ? error.message : String(error);
+    return `Could not search Open Library. Check your internet connection, VPN or firewall. (${detail})`;
+}
+
 export class BookSearchModal extends SuggestModal<BookSearchResult> {
     plugin: LibrarianPlugin;
 
@@ -58,7 +71,7 @@ export class BookSearchModal extends SuggestModal<BookSearchResult> {
             resolve(this.lastResults);
         } catch (e) {
             console.error('OpenLibrary search error', e);
-            new Notice('Failed to search open library');
+            new Notice(describeSearchError(e), 8000);
             resolve([]);
         }
     }

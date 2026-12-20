@@ -1,5 +1,6 @@
 import { ItemView, WorkspaceLeaf, TFile } from 'obsidian';
 import LibrarianPlugin from './main';
+import { getCompletedReadCount } from './BookUtils';
 
 export const STATS_VIEW_TYPE = 'librarian-stats-view';
 
@@ -56,10 +57,9 @@ export class StatsView extends ItemView {
             if (frontmatter?.['type'] === 'book') {
                 allBooks.push(file);
 
-                const readCountStr = frontmatter['readCount'] ? String(frontmatter['readCount']) : '0';
                 const pagesStr = frontmatter['pages'] ? String(frontmatter['pages']) : '0';
 
-                const readCount = parseInt(readCountStr) || 0;
+                const readCount = getCompletedReadCount(frontmatter);
                 const pages = parseInt(pagesStr) || 0;
 
                 if (readCount > 0) {

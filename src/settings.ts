@@ -196,7 +196,9 @@ export class LibrarianSettingTab extends PluginSettingTab {
 			'{{cover_image}} - Formatted markdown image ![]()',
 			'{{isbn}} - ISBN-10 or ISBN-13',
 			'{{id}} - Open Library Work ID',
-			'{{dateAdded}} - Today\'s date (YYYY-MM-DD)'
+			'{{dateAdded}} - Today\'s date (YYYY-MM-DD)',
+			'{{subject}} - Primary subject/genre',
+			'{{firstLetter}} - First letter of the title (A-Z)'
 		];
 		placeholders.forEach(p => ul.createEl('li', { text: p }));
 
