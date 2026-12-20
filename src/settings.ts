@@ -1,6 +1,7 @@
 import { App, Notice, PluginSettingTab, Setting, TFile, TFolder, AbstractInputSuggest } from "obsidian";
 import LibrarianPlugin from "./main";
 import { GoodreadsImportModal } from "./GoodreadsImportModal";
+import { GoodreadsExportModal } from "./GoodreadsExportModal";
 
 export interface LibrarianSettings {
 	defaultBookFolder: string;
@@ -108,6 +109,13 @@ export class LibrarianSettingTab extends PluginSettingTab {
 			.addButton(btn => btn
 				.setButtonText('Import')
 				.onClick(() => new GoodreadsImportModal(this.app, this.plugin).open()));
+
+		new Setting(containerEl)
+			.setName('Export to Goodreads')
+			.setDesc('Save your library as a file you can upload on the Goodreads import page.')
+			.addButton(btn => btn
+				.setButtonText('Export')
+				.onClick(() => new GoodreadsExportModal(this.app).open()));
 
 		new Setting(containerEl)
 			.setName('Reading challenge')

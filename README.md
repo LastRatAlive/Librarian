@@ -12,6 +12,7 @@ Librarian transforms Obsidian into a sophisticated reading journal. It automates
 - **Open Library Integration**: Search and import book metadata including Title, Author, ISBN, Page Count, and Cover URLs.
 - **Duplicate Check**: Get a warning when you add a book that is already in your vault.
 - **Goodreads Import**: Run **Import from Goodreads** and choose your Goodreads library export. You can check the list first, and books you already have are left unticked. Ratings, shelves, read dates, and reviews come along. Covers aren't part of the export.
+- **Goodreads Export**: Run **Export to Goodreads** to save your library as a file you can upload on the Goodreads import page. Books without an ISBN are listed first, since Goodreads may not find them.
 - **Custom Book Entry**: Manually enter book details for titles not found in Open Library.
 - **Automated Note Generation**: Create standardized book notes based on customizable templates.
 - **Custom Properties**: Support for user-defined YAML properties alongside core tracking fields.

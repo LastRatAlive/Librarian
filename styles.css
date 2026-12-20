@@ -264,6 +264,11 @@ button.librarian-rating-row:disabled {
     color: var(--text-error);
 }
 
+.librarian-export-path {
+    font-family: var(--font-monospace);
+    overflow-wrap: anywhere;
+}
+
 .librarian-import-group {
     margin-bottom: 12px;
 }
