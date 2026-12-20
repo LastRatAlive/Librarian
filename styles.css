@@ -260,6 +260,17 @@ button.librarian-rating-row:disabled {
     border-radius: 6px;
 }
 
+.librarian-duplicate-path {
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+    overflow-wrap: anywhere;
+}
+
+.librarian-duplicate-buttons {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 .librarian-modal-buttons {
     display: flex;
     justify-content: flex-end;

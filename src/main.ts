@@ -216,12 +216,19 @@ export default class LibrarianPlugin extends Plugin {
 		this.addCommand({
 			id: 'rate-book',
 			name: 'Rate book',
-			checkCallback: (checking: boolean) => {
-				const file = this.app.workspace.getActiveViewOfType(MarkdownView)?.file;
-				if (!file || this.app.metadataCache.getFileCache(file)?.frontmatter?.['type'] !== 'book') return false;
-				if (!checking) new RatingModal(this.app, file).open();
-				return true;
-			}
+			checkCallback: (checking: boolean) => this.withActiveBook(checking, file => new RatingModal(this.app, file).open())
+		});
+
+		this.addCommand({
+			id: 'add-quote',
+			name: 'Add quote',
+			checkCallback: (checking: boolean) => this.withActiveBook(checking, file => new QuoteModal(this.app, this, file).open())
+		});
+
+		this.addCommand({
+			id: 'add-to-shelf',
+			name: 'Add to shelf',
+			checkCallback: (checking: boolean) => this.withActiveBook(checking, file => new ShelfSelectionModal(this.app, this, file).open())
 		});
 	}
 
@@ -361,15 +368,15 @@ export default class LibrarianPlugin extends Plugin {
 	}
 
 	private runCommand(checking: boolean, action: 'start' | 'finish' | 'dnf'): boolean {
-		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
-		if (!view || !view.file) return false;
+		return this.withActiveBook(checking, file => void this.performAction(file, action));
+	}
 
-		const cache = this.app.metadataCache.getFileCache(view.file);
-		if (cache?.frontmatter?.['type'] !== 'book') return false;
+	/** For commands that only work in a book note. Returns false if the active note isn't one. */
+	private withActiveBook(checking: boolean, action: (file: TFile) => void): boolean {
+		const file = this.app.workspace.getActiveViewOfType(MarkdownView)?.file;
+		if (!file || this.app.metadataCache.getFileCache(file)?.frontmatter?.['type'] !== 'book') return false;
 
-		if (checking) return true;
-
-		void this.performAction(view.file, action);
+		if (!checking) action(file);
 		return true;
 	}
 

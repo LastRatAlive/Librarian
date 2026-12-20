@@ -1,6 +1,6 @@
 import { App, Notice, SuggestModal, requestUrl } from 'obsidian';
 import LibrarianPlugin from './main';
-import { BookData, createBookNote } from './BookCreator';
+import { BookData, addBook } from './BookCreator';
 
 interface BookSearchResult {
     key: string;
@@ -97,6 +97,6 @@ export class BookSearchModal extends SuggestModal<BookSearchResult> {
             dataSource: 'OpenLibrary'
         };
 
-        void createBookNote(this.app, this.plugin, bookData);
+        addBook(this.app, this.plugin, bookData);
     }
 }

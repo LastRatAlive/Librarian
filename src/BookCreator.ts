@@ -2,6 +2,8 @@ import { App, Notice, TFile } from 'obsidian';
 import LibrarianPlugin from './main';
 import { DEFAULT_SETTINGS } from './settings';
 import { toLocalDateString } from './BookUtils';
+import { findExistingBook } from './BookMatch';
+import { DuplicateBookModal } from './DuplicateBookModal';
 
 export interface BookData {
     title: string;
@@ -26,6 +28,14 @@ export function resolveFolderPath(template: string, vars: Record<string, string>
         resolved = resolved.split(`{{${key}}}`).join(sanitized);
     }
     return resolved;
+}
+
+/** Adds a book, checking first whether it is already in the vault. */
+export function addBook(app: App, plugin: LibrarianPlugin, book: BookData) {
+    const add = () => void createBookNote(app, plugin, book);
+    const existing = findExistingBook(app, book);
+    if (existing) new DuplicateBookModal(app, existing, add).open();
+    else add();
 }
 
 export async function createBookNote(app: App, plugin: LibrarianPlugin, book: BookData) {

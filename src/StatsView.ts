@@ -4,8 +4,17 @@ import { getCompletedReadCount, getLatestReadDate, getRating, MAX_RATING } from 
 
 export const STATS_VIEW_TYPE = 'librarian-stats-view';
 
+/** What the user has done with one of the book lists, kept so a redraw doesn't undo it. */
+interface ListState {
+    open: boolean;
+    filter: string;
+    showAll: boolean;
+    scrollTop: number;
+}
+
 export class StatsView extends ItemView {
     plugin: LibrarianPlugin;
+    private listStates: Map<string, ListState> = new Map();
 
     constructor(leaf: WorkspaceLeaf, plugin: LibrarianPlugin) {
         super(leaf);
@@ -33,6 +42,12 @@ export class StatsView extends ItemView {
     render() {
         const container = this.containerEl.children[1];
         if (!container) return;
+
+        // Redrawing replaces everything, so note the scroll position and which search box is in use
+        const scrollTop = container.scrollTop;
+        const focused = container.querySelector<HTMLInputElement>('.librarian-search-input:focus');
+        const focusedList = focused?.dataset.list;
+        const selection: [number | null, number | null] = [focused?.selectionStart ?? null, focused?.selectionEnd ?? null];
         container.empty();
 
         const header = container.createEl('div', { cls: 'nav-header' });
@@ -119,9 +134,30 @@ export class StatsView extends ItemView {
 
         this.renderRatings(content, ratedBooks);
         this.renderReadingChallenge(content, booksByYear);
+
+        // Lists can only scroll once they are in the page
+        container.querySelectorAll<HTMLElement>('.librarian-stat-drilldown').forEach(listEl => {
+            listEl.scrollTop = this.listStates.get(listEl.dataset.list ?? '')?.scrollTop ?? 0;
+        });
+        if (focusedList) {
+            const input = Array.from(container.querySelectorAll<HTMLInputElement>('.librarian-search-input'))
+                .find(el => el.dataset.list === focusedList);
+            input?.focus({ preventScroll: true });
+            input?.setSelectionRange(...selection);
+        }
+        container.scrollTop = scrollTop;
     }
 
-    private renderStatCard(container: HTMLElement, label: string, value: string, files: TFile[], subtextProvider?: (file: TFile) => string, subValue?: string) {
+    private getListState(key: string): ListState {
+        let state = this.listStates.get(key);
+        if (!state) {
+            state = { open: false, filter: '', showAll: false, scrollTop: 0 };
+            this.listStates.set(key, state);
+        }
+        return state;
+    }
+
+    private renderStatCard(container: HTMLElement, label: string, value: string, files: TFile[], subtextProvider?: (file: TFile) => string, subValue?: string, key = label) {
         const cardContainer = container.createEl('div', { cls: 'librarian-stat-card-container' });
 
         const card = cardContainer.createEl('div', { cls: 'librarian-stat-card' });
@@ -134,42 +170,48 @@ export class StatsView extends ItemView {
 
         card.createEl('div', { text: label, cls: 'librarian-stat-label' });
 
-        const listEl = this.renderBookList(cardContainer, label, files, subtextProvider);
+        const state = this.getListState(key);
+        const listEl = this.renderBookList(cardContainer, label, files, key, subtextProvider);
+        card.toggleClass('is-open', state.open);
 
         // Toggle logic
         card.onclick = () => {
-            const isHidden = listEl.hasClass('is-hidden');
-            listEl.toggleClass('is-hidden', !isHidden);
-            card.toggleClass('is-open', isHidden);
+            state.open = !state.open;
+            listEl.toggleClass('is-hidden', !state.open);
+            card.toggleClass('is-open', state.open);
         };
     }
 
     /** Searchable list of books, hidden until its card or row is opened. */
-    private renderBookList(container: HTMLElement, label: string, files: TFile[], subtextProvider?: (file: TFile) => string): HTMLElement {
-        const listEl = container.createEl('div', { cls: 'librarian-stat-drilldown is-hidden' });
+    private renderBookList(container: HTMLElement, label: string, files: TFile[], key: string, subtextProvider?: (file: TFile) => string): HTMLElement {
+        const state = this.getListState(key);
+        const listEl = container.createEl('div', { cls: 'librarian-stat-drilldown', attr: { 'data-list': key } });
+        listEl.toggleClass('is-hidden', !state.open);
+        listEl.onscroll = () => {
+            if (listEl.clientHeight > 0) state.scrollTop = listEl.scrollTop;
+        };
 
         // Search Bar
         const searchContainer = listEl.createDiv({ cls: 'librarian-search-container' });
         const searchInput = searchContainer.createEl('input', {
             type: 'text',
             placeholder: `Search ${label.toLowerCase()}...`,
-            cls: 'librarian-search-input'
+            cls: 'librarian-search-input',
+            attr: { 'data-list': key }
         });
+        searchInput.value = state.filter;
 
         const ul = listEl.createEl('ul');
 
         const showMoreBtn = listEl.createEl('button', { cls: 'librarian-show-more is-hidden' });
 
-        let showAll = false;
-        let currentFilter = "";
-
         const updateList = () => {
             ul.empty();
-            const filtered = files.filter(f => f.basename.toLowerCase().includes(currentFilter.toLowerCase()));
+            const filtered = files.filter(f => f.basename.toLowerCase().includes(state.filter.toLowerCase()));
             const count = filtered.length;
 
             const limit = 50;
-            const toShow = (showAll || count <= limit) ? filtered : filtered.slice(0, limit);
+            const toShow = (state.showAll || count <= limit) ? filtered : filtered.slice(0, limit);
 
             const fragment = document.createDocumentFragment();
             for (const file of toShow) {
@@ -187,11 +229,11 @@ export class StatsView extends ItemView {
             }
             ul.appendChild(fragment);
 
-            if (!showAll && count > limit) {
+            if (!state.showAll && count > limit) {
                 showMoreBtn.removeClass('is-hidden');
                 showMoreBtn.setText(`Show all (${count - limit} more)`);
                 showMoreBtn.onclick = () => {
-                    showAll = true;
+                    state.showAll = true;
                     updateList();
                 };
             } else {
@@ -204,8 +246,8 @@ export class StatsView extends ItemView {
         };
 
         searchInput.oninput = () => {
-            currentFilter = searchInput.value;
-            showAll = false;
+            state.filter = searchInput.value;
+            state.showAll = false;
             updateList();
         };
 
@@ -227,7 +269,7 @@ export class StatsView extends ItemView {
 
         const countText = ratedBooks.length === 1 ? '1 book rated' : `${ratedBooks.length} books rated`;
         this.renderStatCard(ratingsContainer, `Average rating (${countText})`, `★ ${average.toFixed(2)}`, sorted,
-            (file) => `★ ${ratings.get(file) ?? 0}`);
+            (file) => `★ ${ratings.get(file) ?? 0}`, undefined, 'Average rating');
 
         const breakdown = ratingsContainer.createEl('div', { cls: 'librarian-rating-breakdown' });
         // Half stars and other in-between ratings count towards the nearest whole star
@@ -252,11 +294,13 @@ export class StatsView extends ItemView {
                 continue;
             }
 
-            const listEl = this.renderBookList(breakdown, `${stars}-star books`, files);
+            const listEl = this.renderBookList(breakdown, `${stars}-star books`, files, `${stars}-star books`);
+            row.setAttribute('aria-expanded', String(!listEl.hasClass('is-hidden')));
             row.onclick = () => {
-                const isHidden = listEl.hasClass('is-hidden');
-                listEl.toggleClass('is-hidden', !isHidden);
-                row.setAttribute('aria-expanded', String(isHidden));
+                const state = this.getListState(`${stars}-star books`);
+                state.open = !state.open;
+                listEl.toggleClass('is-hidden', !state.open);
+                row.setAttribute('aria-expanded', String(state.open));
             };
         }
     }

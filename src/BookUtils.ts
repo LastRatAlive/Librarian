@@ -29,6 +29,16 @@ export function getCompletedReadCount(frontmatter: Record<string, unknown>): num
     return inProgress ? Math.max(0, readCount - 1) : readCount;
 }
 
+/** Turns a frontmatter value into plain text, e.g. "[[Authors/Frank Herbert|Frank Herbert]]" into "Frank Herbert". */
+export function toDisplayText(value: unknown): string {
+    if (Array.isArray(value)) return value.map(toDisplayText).filter(Boolean).join(', ');
+    if (typeof value === 'number') return value.toString();
+    if (typeof value !== 'string') return '';
+    return value
+        .replace(/\[\[([^\]]+)\]\]/g, (_match, link: string) => link.split('|').pop()?.split('/').pop() ?? link)
+        .trim();
+}
+
 export const MAX_RATING = 5;
 
 /** The user's rating, or 0 if the book isn't rated. */

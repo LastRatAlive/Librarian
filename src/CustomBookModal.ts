@@ -1,6 +1,6 @@
 import { App, Modal, Setting, Notice } from 'obsidian';
 import LibrarianPlugin from './main';
-import { BookData, createBookNote } from './BookCreator';
+import { BookData, addBook } from './BookCreator';
 
 export class CustomBookModal extends Modal {
     plugin: LibrarianPlugin;
@@ -104,8 +104,8 @@ export class CustomBookModal extends Modal {
                 dataSource: 'Manual Entry'
             };
 
-            void createBookNote(this.app, this.plugin, bookData);
             this.close();
+            addBook(this.app, this.plugin, bookData);
         };
     }
 

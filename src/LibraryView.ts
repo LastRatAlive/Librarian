@@ -1,6 +1,6 @@
 import { ItemView, WorkspaceLeaf, TFile, debounce } from 'obsidian';
 import LibrarianPlugin from './main';
-import { getCompletedReadCount, getLatestReadDate, getRating, MAX_RATING } from './BookUtils';
+import { getCompletedReadCount, getLatestReadDate, getRating, MAX_RATING, toDisplayText } from './BookUtils';
 import { RatingModal } from './RatingModal';
 
 export const LIBRARY_VIEW_TYPE = 'librarian-library-view';
@@ -52,16 +52,6 @@ const SORT_LABELS: Record<SortOrder, string> = {
     author: 'Author',
     rating: 'Rating'
 };
-
-/** Turns a frontmatter value into plain text, e.g. "[[Authors/Frank Herbert|Frank Herbert]]" into "Frank Herbert". */
-function toDisplayText(value: unknown): string {
-    if (Array.isArray(value)) return value.map(toDisplayText).filter(Boolean).join(', ');
-    if (typeof value === 'number') return value.toString();
-    if (typeof value !== 'string') return '';
-    return value
-        .replace(/\[\[([^\]]+)\]\]/g, (_match, link: string) => link.split('|').pop()?.split('/').pop() ?? link)
-        .trim();
-}
 
 export class LibraryView extends ItemView {
     plugin: LibrarianPlugin;
