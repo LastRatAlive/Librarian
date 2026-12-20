@@ -74,10 +74,13 @@ export class LibraryView extends ItemView {
     private scrollEl: HTMLElement;
     private gridEl: HTMLElement;
     private emptyEl: HTMLElement;
+    private scrollRestored = false;
 
     constructor(leaf: WorkspaceLeaf, plugin: LibrarianPlugin) {
         super(leaf);
         this.plugin = plugin;
+        // Lets a book open in this tab, so the back button returns to the gallery
+        this.navigation = true;
     }
 
     getViewType(): string {
@@ -101,20 +104,26 @@ export class LibraryView extends ItemView {
         this.registerEvent(this.app.vault.on('delete', refreshSoon));
         this.registerEvent(this.app.vault.on('rename', refreshSoon));
 
-        // Wait for the grid to be laid out before going back to the old position
-        const scrollTop = this.state.scrollTop;
-        window.requestAnimationFrame(() => {
-            this.scrollEl.scrollTop = scrollTop;
-            this.registerDomEvent(this.scrollEl, 'scroll', () => {
-                this.state.scrollTop = this.scrollEl.scrollTop;
-            });
+        this.registerDomEvent(this.scrollEl, 'scroll', () => this.rememberScroll());
+        // Go back to the saved position each time the gallery comes into view
+        const observer = new ResizeObserver(() => {
+            const isVisible = this.scrollEl.clientHeight > 0;
+            if (isVisible && !this.scrollRestored) this.scrollEl.scrollTop = this.state.scrollTop;
+            this.scrollRestored = isVisible;
         });
+        observer.observe(this.scrollEl);
+        this.register(() => observer.disconnect());
         return Promise.resolve();
     }
 
     onClose(): Promise<void> {
         this.cards.clear();
         return Promise.resolve();
+    }
+
+    /** Does nothing while the gallery is hidden or newly opened, because its position reads as 0 then. */
+    private rememberScroll() {
+        if (this.scrollRestored && this.scrollEl.clientHeight > 0) this.state.scrollTop = this.scrollEl.scrollTop;
     }
 
     private get state(): LibraryState {
@@ -286,7 +295,9 @@ export class LibraryView extends ItemView {
             .filter(book => this.matchesStatus(book, this.state.status))
             .sort((a, b) => this.compareBooks(a, b));
 
-        this.gridEl.replaceChildren(...visible.map(book => this.getCard(book)));
+        if (!keepScroll) this.state.scrollTop = 0;
+        else this.rememberScroll();
+        this.showCards(visible.map(book => this.getCard(book)));
         this.countEl.setText(visible.length === 1 ? '1 book' : `${visible.length} books`);
 
         this.emptyEl.toggleClass('is-hidden', visible.length > 0);
@@ -294,7 +305,24 @@ export class LibraryView extends ItemView {
             ? 'No books yet. Use the "add book" command to add your first one.'
             : 'No books match your search and filters.');
 
-        if (!keepScroll) this.scrollEl.scrollTop = 0;
+        this.scrollEl.scrollTop = this.state.scrollTop;
+    }
+
+    /** Updates the grid while leaving cards that haven't changed in place, so it doesn't lose its scroll position. */
+    private showCards(cards: HTMLElement[]) {
+        const wanted = new Set<Element>(cards);
+        for (const el of Array.from(this.gridEl.children)) {
+            if (!wanted.has(el)) el.remove();
+        }
+
+        let next = this.gridEl.firstElementChild;
+        for (const card of cards) {
+            if (card === next) {
+                next = next.nextElementSibling;
+            } else {
+                this.gridEl.insertBefore(card, next);
+            }
+        }
     }
 
     private getCard(book: LibraryBook): HTMLElement {
