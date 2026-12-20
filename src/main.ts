@@ -307,9 +307,11 @@ export default class LibrarianPlugin extends Plugin {
 			new QuoteModal(this.app, this, file).open();
 		};
 
-		// Rating only makes sense once a book has been read
+		// Rating only makes sense once a book has been read. Phones don't have room for it
+		// next to the finish buttons, so there it comes back when the book is finished.
 		const rating = getRating(frontmatter);
-		if (rating > 0 || getCompletedReadCount(frontmatter) > 0) {
+		const hasRoom = !(Platform.isPhone && currentlyReading);
+		if (hasRoom && (rating > 0 || getCompletedReadCount(frontmatter) > 0)) {
 			const rateBtn = buttonContainer.createEl('button', {
 				text: rating > 0 ? `★ ${rating}` : (Platform.isMobile ? '☆' : 'Rate'),
 				cls: 'librarian-btn librarian-rate-btn'
