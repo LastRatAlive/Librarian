@@ -26,6 +26,7 @@ Librarian transforms Obsidian into a sophisticated reading journal. It automates
 - **Book Gallery**: Browse your whole library as a grid of covers, with search, status and shelf filters, and sorting.
 - **Sidebar Views**: Dedicated views for browsing your library by shelf and analyzing reading statistics.
 - **Statistical Analysis**: Track total pages read, unique books completed, and drill down into specific date ranges. Lists are automatically sorted by most recently read.
+- **Rating Stats**: See your average rating and how many books got each star.
 - **Reading Challenge**: Set a personal yearly reading goal and track your progress in the Reading Stats view, complete with historical data from previous years.
 
 ### Quote & Annotation Support

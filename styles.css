@@ -159,6 +159,69 @@ body.is-mobile .librarian-button-container {
 }
 
 /* 
+ * Ratings in the stats view
+ */
+.librarian-ratings-header {
+    margin: 1.5rem 0 8px;
+}
+
+.librarian-rating-breakdown {
+    padding: 8px;
+    background-color: var(--background-secondary);
+    border-radius: 8px;
+    border: 1px solid var(--background-modifier-border);
+}
+
+button.librarian-rating-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: auto;
+    padding: 6px 8px;
+    border: none;
+    background: none;
+    box-shadow: none;
+    cursor: pointer;
+}
+
+button.librarian-rating-row:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+@media (hover: hover) {
+    button.librarian-rating-row:not(:disabled):hover {
+        background-color: var(--background-modifier-hover);
+    }
+}
+
+.librarian-rating-row .librarian-progress-bar {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.librarian-rating-row-label,
+.librarian-rating-row-count {
+    flex: 0 0 auto;
+    min-width: 2.2em;
+    font-size: var(--font-ui-small);
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+}
+
+.librarian-rating-row-count {
+    color: var(--text-muted);
+    text-align: right;
+}
+
+.librarian-rating-breakdown .librarian-stat-drilldown {
+    margin: 4px 0 8px;
+    border-top: 1px solid var(--background-modifier-border);
+    border-radius: 8px;
+}
+
+/* 
  * Reading Challenge
  */
 .librarian-challenge-container {

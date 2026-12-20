@@ -1,6 +1,6 @@
 import { ItemView, WorkspaceLeaf, TFile } from 'obsidian';
 import LibrarianPlugin from './main';
-import { getCompletedReadCount, getLatestReadDate } from './BookUtils';
+import { getCompletedReadCount, getLatestReadDate, getRating, MAX_RATING } from './BookUtils';
 
 export const STATS_VIEW_TYPE = 'librarian-stats-view';
 
@@ -47,6 +47,7 @@ export class StatsView extends ItemView {
         const currentlyReading: TFile[] = [];
         const pagesData: { file: TFile, pages: number, totalPages: number }[] = [];
         const booksByYear: Record<string, TFile[]> = {};
+        const ratedBooks: { file: TFile, rating: number }[] = [];
         let totalPagesRead = 0;
         let totalUniquePagesRead = 0;
 
@@ -56,6 +57,9 @@ export class StatsView extends ItemView {
 
             if (frontmatter?.['type'] === 'book') {
                 allBooks.push(file);
+
+                const rating = getRating(frontmatter);
+                if (rating > 0) ratedBooks.push({ file, rating });
 
                 const pagesStr = frontmatter['pages'] ? String(frontmatter['pages']) : '0';
 
@@ -113,6 +117,7 @@ export class StatsView extends ItemView {
             return data ? `${data.pages} p.` : '';
         }, totalUniquePagesRead.toLocaleString());
 
+        this.renderRatings(content, ratedBooks);
         this.renderReadingChallenge(content, booksByYear);
     }
 
@@ -129,8 +134,19 @@ export class StatsView extends ItemView {
 
         card.createEl('div', { text: label, cls: 'librarian-stat-label' });
 
-        // Drill-down list (hidden by default)
-        const listEl = cardContainer.createEl('div', { cls: 'librarian-stat-drilldown is-hidden' });
+        const listEl = this.renderBookList(cardContainer, label, files, subtextProvider);
+
+        // Toggle logic
+        card.onclick = () => {
+            const isHidden = listEl.hasClass('is-hidden');
+            listEl.toggleClass('is-hidden', !isHidden);
+            card.toggleClass('is-open', isHidden);
+        };
+    }
+
+    /** Searchable list of books, hidden until its card or row is opened. */
+    private renderBookList(container: HTMLElement, label: string, files: TFile[], subtextProvider?: (file: TFile) => string): HTMLElement {
+        const listEl = container.createEl('div', { cls: 'librarian-stat-drilldown is-hidden' });
 
         // Search Bar
         const searchContainer = listEl.createDiv({ cls: 'librarian-search-container' });
@@ -194,13 +210,55 @@ export class StatsView extends ItemView {
         };
 
         updateList();
+        return listEl;
+    }
 
-        // Toggle logic
-        card.onclick = () => {
-            const isHidden = listEl.hasClass('is-hidden');
-            listEl.toggleClass('is-hidden', !isHidden);
-            card.toggleClass('is-open', isHidden);
-        };
+    private renderRatings(container: HTMLElement, ratedBooks: { file: TFile, rating: number }[]) {
+        if (ratedBooks.length === 0) return;
+
+        const ratingsContainer = container.createEl('div', { cls: 'librarian-ratings-container' });
+        ratingsContainer.createEl('div', { text: 'Ratings', cls: 'librarian-view-header librarian-ratings-header' });
+
+        const ratings = new Map(ratedBooks.map(book => [book.file, book.rating]));
+        const average = ratedBooks.reduce((sum, book) => sum + book.rating, 0) / ratedBooks.length;
+        // Newest first within each rating, because sorting keeps the existing order for ties
+        const sorted = this.sortBooksByMostRecentlyRead(ratedBooks.map(book => book.file))
+            .sort((a, b) => (ratings.get(b) ?? 0) - (ratings.get(a) ?? 0));
+
+        const countText = ratedBooks.length === 1 ? '1 book rated' : `${ratedBooks.length} books rated`;
+        this.renderStatCard(ratingsContainer, `Average rating (${countText})`, `★ ${average.toFixed(2)}`, sorted,
+            (file) => `★ ${ratings.get(file) ?? 0}`);
+
+        const breakdown = ratingsContainer.createEl('div', { cls: 'librarian-rating-breakdown' });
+        // Half stars and other in-between ratings count towards the nearest whole star
+        const toStars = (file: TFile) => Math.max(1, Math.round(ratings.get(file) ?? 0));
+        for (let stars = MAX_RATING; stars >= 1; stars--) {
+            const files = sorted.filter(file => toStars(file) === stars);
+            const label = stars === 1 ? '1 star' : `${stars} stars`;
+
+            const row = breakdown.createEl('button', {
+                cls: 'librarian-rating-row',
+                attr: { 'aria-label': `${label}: ${files.length === 1 ? '1 book' : `${files.length} books`}`, 'aria-expanded': 'false' }
+            });
+            row.createEl('span', { text: `${stars} ★`, cls: 'librarian-rating-row-label' });
+            row.createEl('progress', {
+                cls: 'librarian-progress-bar',
+                attr: { value: files.length.toString(), max: ratedBooks.length.toString() }
+            });
+            row.createEl('span', { text: files.length.toString(), cls: 'librarian-rating-row-count' });
+
+            if (files.length === 0) {
+                row.disabled = true;
+                continue;
+            }
+
+            const listEl = this.renderBookList(breakdown, `${stars}-star books`, files);
+            row.onclick = () => {
+                const isHidden = listEl.hasClass('is-hidden');
+                listEl.toggleClass('is-hidden', !isHidden);
+                row.setAttribute('aria-expanded', String(isHidden));
+            };
+        }
     }
 
     private renderReadingChallenge(container: HTMLElement, booksByYear: Record<string, TFile[]>) {
