@@ -6,37 +6,37 @@ Librarian is a comprehensive book-tracking and library management tool for Obsid
 
 Librarian transforms Obsidian into a sophisticated reading journal. It automates the creation of book notes using the Open Library API, manages reading states through non-destructive frontmatter updates, and provides high-level data visualization for your reading habits.
 
+![The book gallery, showing covers with star ratings](images/gallery.jpg)
+
 ## Key Features
 
-### Metadata Management
-- **Open Library Integration**: Search and import book metadata including Title, Author, ISBN, Page Count, and Cover URLs.
-- **Duplicate Check**: Get a warning when you add a book that is already in your vault.
-- **Goodreads Import**: Run **Import from Goodreads** and choose your Goodreads library export. You can check the list first, and books you already have are left unticked. Ratings, shelves, read dates, and reviews come along. Covers aren't part of the export.
-- **Goodreads Export**: Run **Export to Goodreads** to save your library as a file you can upload on the Goodreads import page. Books without an ISBN are listed first, since Goodreads may not find them.
-- **Missing Covers**: Run **Find missing covers** to look up books without a cover on Open Library. You can check the covers before your notes are changed.
-- **Custom Book Entry**: Manually enter book details for titles not found in Open Library.
-- **Automated Note Generation**: Create standardized book notes based on customizable templates.
-- **Custom Properties**: Support for user-defined YAML properties alongside core tracking fields.
+### Adding Books
+- **Open Library Search**: Find a book and add it with its title, author, ISBN, page count, and cover.
+- **Manual Entry**: Enter the details yourself for books that aren't on Open Library.
+- **Duplicate Check**: Get a warning when you add a book that is already in your vault, with the option to open the existing note.
+- **Missing Covers**: Look up books without a cover on Open Library, and check the covers before your notes are changed.
+- **Templates and Properties**: Choose what new book notes contain, including your own YAML properties.
+- **Folder Organization**: Use placeholders like `{{author}}`, `{{year}}`, or `{{subject}}` in your default folder path to sort new books into subfolders.
 
-### Reading Lifecycle Tracking
-- **State Management**: Track books through "To-Read", "Currently Reading", "Finished", and "DNF" (Did Not Finish) states.
-- **Session Logging**: Automatically records start and end dates for every reading session, supporting multiple re-reads.
+### Tracking Your Reading
+- **Reading Status**: Start, finish, or stop reading a book from the buttons at the top of its note, or from the command palette.
+- **Reading History**: Start and end dates are saved for every read, including re-reads.
 - **Star Ratings**: Rate books from one to five stars below the cover in a note, in the book gallery, or from the command palette.
-- **Header Actions**: Injects functional UI elements directly into the Obsidian note header for frictionless state updates.
 
-### Library Organization & Visualization
-- **Bookshelves**: Group books into custom shelves (e.g., "Reference", "Philosophy", "2024 Queue").
-- **Dynamic Folder Organization**: Use placeholders like `{{author}}`, `{{year}}`, or `{{subject}}` in your default folder path to automatically sort new books into subfolders.
-- **Book Gallery**: Browse your whole library as a grid of covers, with search, status and shelf filters, and sorting.
-- **Sidebar Views**: Dedicated views for browsing your library by shelf and analyzing reading statistics.
-- **Statistical Analysis**: Track total pages read, unique books completed, and drill down into specific date ranges. Lists are automatically sorted by most recently read.
-- **Rating Stats**: See your average rating and how many books got each star.
-- **Reading Challenge**: Set a personal yearly reading goal and track your progress in the Reading Stats view, complete with historical data from previous years.
+### Browsing Your Library
+- **Book Gallery**: See your whole library as a grid of covers, with search, status and shelf filters, and sorting.
+- **Bookshelves**: Group books into your own shelves, such as "Reference" or "2024 Queue", and browse them in the sidebar.
+- **Reading Stats**: See the pages and books you've read, your average rating, and how many books got each star. You can also look up a date range.
+- **Reading Challenge**: Set a yearly reading goal and compare it with previous years.
 
-### Quote & Annotation Support
-- **Contextual Quotes**: Quickly capture quotes with page numbers and tags.
-- **Block Referencing**: Generates stable block IDs for easy embedding in other notes.
-- **Aggregation**: Surface quotes across your entire library using dynamic code blocks.
+### Quotes
+- **Quick Capture**: Save quotes with page numbers and tags.
+- **Block References**: Each quote gets a block ID, so you can embed it in other notes.
+- **Quote Lists**: Show quotes from your whole library with a code block.
+
+### Goodreads
+- **Import**: Bring in books, ratings, shelves, read dates, and reviews from a Goodreads library export.
+- **Export**: Save your library as a file you can upload to Goodreads.
 
 ## Data Structure
 
@@ -49,12 +49,13 @@ title: "Foundation"
 author: "Isaac Asimov"
 isbn: "9780553293357"
 pages: 244
-cover: "https://covers.openlibrary.org/b/id/10416358-L.jpg"
+image: "https://covers.openlibrary.org/b/id/10416358-L.jpg"
 shelf: 
   - Classics
   - Sci-Fi
 readCount: 1
 currentlyReading: false
+myRating: 5
 dateRead: 2024-03-01
 readHistory:
   - start: 2024-02-15
@@ -63,6 +64,15 @@ readHistory:
 ```
 
 ## Usage Examples
+
+### Moving From Goodreads
+
+1. On the Goodreads website, open **My Books** and export your library from the import and export page.
+2. In Obsidian, run **Import from Goodreads** from the command palette and choose the file.
+3. Check the list and select **Add**. Books you already have are left unticked, and existing notes aren't changed.
+4. Goodreads exports don't include covers, so run **Find missing covers** afterwards. This can take a few minutes for a large library.
+
+To go the other way, run **Export to Goodreads**. It saves a file in the top folder of your vault, which you can upload on the [Goodreads import page](https://www.goodreads.com/review/import). Goodreads may not find books without an ISBN, so the export lists them for you. If you already have books on Goodreads, export them from there first as a backup.
 
 ### The `librarian` Code Block
 
@@ -97,7 +107,7 @@ Librarian allows you to define a **Template file** in the settings. This templat
 - `{{cover}}`: URL of the cover image.
 - `{{cover_image}}`: Formatted markdown image (e.g., `![](url)`).
 - `{{isbn}}`: ISBN-10 or ISBN-13.
-- `{{id}}`: Open Library Work ID.
+- `{{id}}`: Open Library work ID, or the Goodreads book ID for imported books.
 - `{{dateAdded}}`: Date the book was added to your vault.
 - `{{subject}}`: Primary subject/genre (also available for folder paths).
 - `{{firstLetter}}`: First letter of the title (A-Z, useful for folder paths).
@@ -137,16 +147,9 @@ Create a markdown file (e.g., `templates/book-template.md`) with the following c
 ## Technical Details
 
 - **Language**: TypeScript
-- **Network Disclosure**: This tool makes external network requests to the **Open Library API** (`https://openlibrary.org/`) to search for book metadata and retrieve cover images. No personal data or vault content is ever sent to this or any other external service.
+- **Network Disclosure**: This plugin connects to **Open Library** (`https://openlibrary.org/` and `https://covers.openlibrary.org/`) to search for books and load cover images. Searching sends the text you type. **Find missing covers** sends the ISBN, title, and author of books without a cover. Covers are loaded from the address saved in each note, which can be another site if you added it yourself. Nothing else from your vault is sent, and the Goodreads import and export only use files on your device.
 - **Dependencies**: Obsidian API, Open Library API
 - **License**: 0-BSD
-
-## Roadmap
-
-The following features are planned for future releases.
-
-### Goodreads Import / Export
-Migrate your existing reading history into Librarian from a Goodreads CSV export, or export your library back out. Goodreads data does not map cleanly to Open Library metadata, so this feature will *hopefully* include careful handling of edge cases such as missing ISBNs, mismatched titles, and multi-read histories.
 
 ---
 

@@ -557,6 +557,11 @@ button.librarian-book-rating {
     cursor: pointer;
 }
 
+/* Obsidian's own button padding would push the stars in from the title */
+.librarian-library-grid button.librarian-book-rating {
+    padding: 4px;
+}
+
 button.librarian-book-rating.is-unrated {
     color: var(--text-faint);
 }
