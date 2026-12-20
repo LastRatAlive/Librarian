@@ -179,7 +179,7 @@ export class LibrarianSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName('Show rating in notes')
-			.setDesc('Show a star rating below the cover once you have finished a book. Tap a star to rate it. Reopen the note to see changes.')
+			.setDesc('Show a star rating below the cover. Tap a star to rate the book. Reopen the note to see changes.')
 			.addToggle(toggle => toggle
 				.setValue(this.plugin.settings.showNoteRating)
 				.onChange((value) => {

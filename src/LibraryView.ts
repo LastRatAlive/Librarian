@@ -298,7 +298,7 @@ export class LibraryView extends ItemView {
     }
 
     private getCard(book: LibraryBook): HTMLElement {
-        const signature = JSON.stringify([book.title, book.author, book.cover, book.rating, book.reading, book.finished]);
+        const signature = JSON.stringify([book.title, book.author, book.cover, book.rating, book.reading]);
         const cached = this.cards.get(book.file.path);
         if (cached && cached.signature === signature) return cached.el;
 
@@ -344,7 +344,7 @@ export class LibraryView extends ItemView {
 
         card.createDiv({ text: book.title, cls: 'librarian-book-title' });
         if (book.author) card.createDiv({ text: book.author, cls: 'librarian-book-author' });
-        if (book.rating > 0 || book.finished) this.addRatingButton(card, book);
+        this.addRatingButton(card, book);
         return card;
     }
 

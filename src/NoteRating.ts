@@ -2,7 +2,7 @@ import { App, MarkdownFileInfo, MarkdownPostProcessorContext, MarkdownRenderChil
 import { EditorState, Extension, StateField } from '@codemirror/state';
 import { Decoration, DecorationSet, EditorView, WidgetType } from '@codemirror/view';
 import LibrarianPlugin from './main';
-import { getCompletedReadCount, getRating } from './BookUtils';
+import { getRating } from './BookUtils';
 import { createStars, saveRating } from './RatingStars';
 
 const IMAGE_LINE = /^\s*!(\[[^\]]*\]\(.+\)|\[\[[^\]]+\]\])\s*$/;
@@ -60,11 +60,9 @@ class NoteRating extends MarkdownRenderChild {
         this.containerEl.empty();
         const file = this.getFile();
         const frontmatter = file ? this.app.metadataCache.getFileCache(file)?.frontmatter : undefined;
-        const rating = getRating(frontmatter);
 
-        // Rating only makes sense once a book has been read
-        if (file && frontmatter && (rating > 0 || getCompletedReadCount(frontmatter) > 0)) {
-            const current = Math.round(rating);
+        if (file && frontmatter) {
+            const current = Math.round(getRating(frontmatter));
             createStars(this.containerEl, current, (picked) => {
                 // Picking the current rating again removes it
                 void saveRating(this.app, file, picked === current ? 0 : picked);
