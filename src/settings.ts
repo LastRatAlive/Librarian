@@ -17,6 +17,9 @@ export interface LibrarianSettings {
 	enabledProperties: { [key: string]: boolean };
 	additionalProperties: string;
 	readingGoal: number;
+	/** Goals for individual years. readingGoal is used for the current year when it has none. */
+	readingGoals: Record<string, number>;
+	yearShowChallenge: boolean;
 }
 
 export const DEFAULT_SETTINGS: LibrarianSettings = {
@@ -60,7 +63,28 @@ export const DEFAULT_SETTINGS: LibrarianSettings = {
 		subject: true
 	},
 	additionalProperties: "",
-	readingGoal: 50
+	readingGoal: 50,
+	readingGoals: {},
+	yearShowChallenge: true
+}
+
+function currentYear(): string {
+	return new Date().getFullYear().toString();
+}
+
+/** The goal for a year, or null if none was set. The current year falls back to the yearly goal. */
+export function getReadingGoal(settings: LibrarianSettings, year: string): number | null {
+	const goal = settings.readingGoals[year] ?? (year === currentYear() ? settings.readingGoal : undefined);
+	return goal && goal > 0 ? goal : null;
+}
+
+/** Sets a year's goal, or removes it with null. Setting this year's goal also makes it the default for new years. */
+export function setReadingGoal(settings: LibrarianSettings, year: string, goal: number | null) {
+	const goals = { ...settings.readingGoals };
+	if (goal === null) delete goals[year];
+	else goals[year] = goal;
+	settings.readingGoals = goals;
+	if (goal !== null && year === currentYear()) settings.readingGoal = goal;
 }
 
 export class LibrarianSettingTab extends PluginSettingTab {
@@ -131,14 +155,14 @@ export class LibrarianSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName('Yearly reading goal')
-			.setDesc('How many books do you want to read this year?')
+			.setDesc('How many books do you want to read this year? Goals for other years can be set in year in books.')
 			.addText(text => text
 				.setPlaceholder('50')
-				.setValue(this.plugin.settings.readingGoal.toString())
+				.setValue((getReadingGoal(this.plugin.settings, currentYear()) ?? this.plugin.settings.readingGoal).toString())
 				.onChange(async (value) => {
 					const parsed = parseInt(value);
-					if (!isNaN(parsed)) {
-						this.plugin.settings.readingGoal = parsed;
+					if (parsed > 0) {
+						setReadingGoal(this.plugin.settings, currentYear(), parsed);
 						await this.plugin.saveSettings();
 					}
 				}));

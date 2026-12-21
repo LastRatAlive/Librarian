@@ -14,6 +14,7 @@ import { GoodreadsImportModal } from './GoodreadsImportModal';
 import { GoodreadsExportModal } from './GoodreadsExportModal';
 import { CoverFinderModal } from './CoverFinderModal';
 import { registerNoteRating } from './NoteRating';
+import { YearInBooksView, YEAR_VIEW_TYPE } from './YearInBooksView';
 
 interface BookFrontmatter {
 	type?: string;
@@ -47,6 +48,11 @@ export default class LibrarianPlugin extends Plugin {
 		this.registerView(
 			LIBRARY_VIEW_TYPE,
 			(leaf) => new LibraryView(leaf, this)
+		);
+
+		this.registerView(
+			YEAR_VIEW_TYPE,
+			(leaf) => new YearInBooksView(leaf, this)
 		);
 
 		// Check when a file is opened
@@ -158,6 +164,14 @@ export default class LibrarianPlugin extends Plugin {
 			name: 'Show bookshelves',
 			callback: () => {
 				void this.activateShelfView();
+			}
+		});
+
+		this.addCommand({
+			id: 'open-year',
+			name: 'Show year in books',
+			callback: () => {
+				void this.activateYearView();
 			}
 		});
 
@@ -469,6 +483,14 @@ export default class LibrarianPlugin extends Plugin {
 			DEFAULT_SETTINGS.enabledProperties,
 			data?.enabledProperties as Record<string, boolean> | undefined
 		);
+
+		// Goals used to be one number for every year. Keep this year's, so it stays with this year when the next one starts.
+		this.settings.readingGoals = { ...(data?.readingGoals as Record<string, number> | undefined) };
+		const year = new Date().getFullYear().toString();
+		if (data && this.settings.readingGoals[year] === undefined && this.settings.readingGoal > 0) {
+			this.settings.readingGoals[year] = this.settings.readingGoal;
+			await this.saveSettings();
+		}
 	}
 
 	async saveSettings() {
@@ -483,6 +505,14 @@ export default class LibrarianPlugin extends Plugin {
 			leaf = workspace.getLeaf('tab');
 			await leaf.setViewState({ type: LIBRARY_VIEW_TYPE, active: true });
 		}
+		void workspace.revealLeaf(leaf);
+	}
+
+	async activateYearView(year?: string) {
+		const { workspace } = this.app;
+		let leaf = workspace.getLeavesOfType(YEAR_VIEW_TYPE)[0];
+		if (!leaf) leaf = workspace.getLeaf('tab');
+		await leaf.setViewState({ type: YEAR_VIEW_TYPE, active: true, state: year ? { year } : undefined });
 		void workspace.revealLeaf(leaf);
 	}
 

@@ -652,3 +652,78 @@ body.is-phone .librarian-library-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px 10px;
 }
+
+/* Reading stats: heading with a link to year in books */
+.librarian-challenge-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 1.5rem;
+}
+
+.librarian-challenge-heading .librarian-view-header {
+    margin-bottom: 0;
+}
+
+.librarian-year-link {
+    font-size: var(--font-ui-smaller);
+}
+
+/* Year in books */
+.librarian-year-view {
+    padding: 0 0 var(--size-4-8);
+}
+
+.librarian-year-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--size-4-2);
+    padding: var(--size-4-2) var(--size-4-3);
+    background-color: var(--background-primary);
+    border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.librarian-year-nav,
+.librarian-year-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-2);
+    flex-wrap: wrap;
+}
+
+.librarian-year-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--size-4-1);
+    font-size: var(--font-ui-small);
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.librarian-year-frame {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: var(--size-4-4) var(--size-4-3);
+}
+
+.librarian-year-status {
+    color: var(--text-muted);
+    padding: var(--size-4-8) 0;
+}
+
+/* Obsidian's own rule for images in a tab would let the card fill the whole width */
+.librarian-year-frame img.librarian-year-card {
+    display: block;
+    width: 100%;
+    max-width: 540px;
+    height: auto;
+    border-radius: var(--radius-l);
+    box-shadow: var(--shadow-s);
+}

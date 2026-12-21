@@ -1,6 +1,7 @@
 import { ItemView, WorkspaceLeaf, TFile } from 'obsidian';
 import LibrarianPlugin from './main';
 import { getCompletedReadCount, getLatestReadDate, getRating, MAX_RATING } from './BookUtils';
+import { getReadingGoal } from './settings';
 
 export const STATS_VIEW_TYPE = 'librarian-stats-view';
 
@@ -307,18 +308,23 @@ export class StatsView extends ItemView {
 
     private renderReadingChallenge(container: HTMLElement, booksByYear: Record<string, TFile[]>) {
         const challengeContainer = container.createEl('div', { cls: 'librarian-challenge-container' });
-        challengeContainer.createEl('div', { text: 'Reading challenge', cls: 'librarian-view-header', attr: { style: 'margin-top: 1.5rem;' } });
+        const heading = challengeContainer.createEl('div', { cls: 'librarian-challenge-heading' });
+        heading.createEl('div', { text: 'Reading challenge', cls: 'librarian-view-header' });
+        const yearButton = heading.createEl('button', { text: 'Year in books', cls: 'librarian-year-link' });
+        yearButton.onclick = () => void this.plugin.activateYearView();
 
         const currentYear = new Date().getFullYear().toString();
         const thisYearBooks = this.sortBooksByMostRecentlyRead(booksByYear[currentYear] || []);
-        const goal = this.plugin.settings.readingGoal || 50;
-        
-        const progressContainer = challengeContainer.createEl('div', { cls: 'librarian-challenge-progress' });
-        progressContainer.createEl('div', { text: `${currentYear} Goal: ${thisYearBooks.length} / ${goal} books`, cls: 'librarian-challenge-text' });
-        
-        const progressBar = progressContainer.createEl('progress', { cls: 'librarian-progress-bar' });
-        progressBar.setAttribute('value', thisYearBooks.length.toString());
-        progressBar.setAttribute('max', goal.toString());
+        const goal = getReadingGoal(this.plugin.settings, currentYear);
+
+        if (goal) {
+            const progressContainer = challengeContainer.createEl('div', { cls: 'librarian-challenge-progress' });
+            progressContainer.createEl('div', { text: `${currentYear} Goal: ${thisYearBooks.length} / ${goal} books`, cls: 'librarian-challenge-text' });
+
+            const progressBar = progressContainer.createEl('progress', { cls: 'librarian-progress-bar' });
+            progressBar.setAttribute('value', thisYearBooks.length.toString());
+            progressBar.setAttribute('max', goal.toString());
+        }
 
         this.renderStatCard(challengeContainer, `Books read in ${currentYear}`, thisYearBooks.length.toString(), thisYearBooks);
 
@@ -328,7 +334,9 @@ export class StatsView extends ItemView {
             for (const year of years) {
                 const yearBooks = this.sortBooksByMostRecentlyRead(booksByYear[year] || []);
                 if (yearBooks && yearBooks.length > 0) {
-                    this.renderStatCard(challengeContainer, `Books read in ${year}`, yearBooks.length.toString(), yearBooks);
+                    const yearGoal = getReadingGoal(this.plugin.settings, year);
+                    const value = yearGoal ? `${yearBooks.length} / ${yearGoal}` : yearBooks.length.toString();
+                    this.renderStatCard(challengeContainer, `Books read in ${year}`, value, yearBooks, undefined, undefined, `Books read in ${year}`);
                 }
             }
         }

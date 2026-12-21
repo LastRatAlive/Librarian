@@ -1,5 +1,6 @@
 import { App, Modal, Setting, TFile, Notice, MarkdownView } from 'obsidian';
 import LibrarianPlugin from './main';
+import { formatQuote, insertQuote } from './QuoteInsert';
 
 interface BookFrontmatter {
     type?: string;
@@ -62,53 +63,39 @@ export class QuoteModal extends Modal {
         }
 
         const bookSlug = this.file.basename.toLowerCase().replace(/[^a-z0-9]/g, '-').slice(0, 20);
-        const randomId = Math.floor(100 + Math.random() * 900);
-        const blockId = `quote-${bookSlug}-${randomId}`;
+        const makeQuote = (content: string) => {
+            // Pick an ID the note doesn't already use, so links to older quotes keep working
+            let blockId = '';
+            do {
+                blockId = `quote-${bookSlug}-${Math.floor(100 + Math.random() * 900)}`;
+            } while (content.includes(`^${blockId}`));
+            return insertQuote(content, formatQuote(this.quoteText, this.quoteTags, this.pageReference, blockId));
+        };
 
-        const tags = this.quoteTags.trim() ? ` ${this.quoteTags.trim()}` : "";
-        let newQuoteBlock = `\n> "${this.quoteText.trim()}"${tags} ^${blockId}\n`;
-        if (this.pageReference.trim()) {
-            newQuoteBlock += `— ${this.pageReference.trim()}\n`;
-        }
-
-        const quotesHeader = "## Quotes";
-
-        // Try to use the Editor API if the file is currently open
-        let editorRef = null;
-        const leaves = this.app.workspace.getLeavesOfType('markdown');
-        for (const leaf of leaves) {
+        // Use the editor if the note is open, so unsaved typing isn't lost
+        let editor = null;
+        for (const leaf of this.app.workspace.getLeavesOfType('markdown')) {
             const view = leaf.view as MarkdownView;
             if (view.file === this.file) {
-                editorRef = view.editor;
+                editor = view.editor;
                 break;
             }
         }
 
-        if (editorRef) {
-            const content = editorRef.getValue();
-            if (content.includes(quotesHeader)) {
-                const index = content.indexOf(quotesHeader) + quotesHeader.length;
-                editorRef.replaceRange(`\n${newQuoteBlock}`, { line: editorRef.offsetToPos(index).line + 1, ch: 0 });
-            } else if (content.includes("## Notes")) {
-                const index = content.indexOf("## Notes");
-                editorRef.replaceRange(`${quotesHeader}\n${newQuoteBlock}\n`, { line: editorRef.offsetToPos(index).line, ch: 0 });
+        try {
+            if (editor) {
+                const change = makeQuote(editor.getValue());
+                editor.replaceRange(change.text, editor.offsetToPos(change.start), editor.offsetToPos(change.end));
             } else {
-                const lineCount = editorRef.lineCount();
-                editorRef.replaceRange(`\n\n${quotesHeader}\n${newQuoteBlock}`, { line: lineCount, ch: 0 });
+                await this.app.vault.process(this.file, content => {
+                    const change = makeQuote(content);
+                    return content.slice(0, change.start) + change.text + content.slice(change.end);
+                });
             }
-        } else {
-            // Fallback to Vault API
-            const content = await this.app.vault.read(this.file);
-            let updatedContent = content;
-
-            if (content.includes(quotesHeader)) {
-                updatedContent = content.replace(quotesHeader, `${quotesHeader}\n${newQuoteBlock}`);
-            } else if (content.includes("## Notes")) {
-                updatedContent = content.replace("## Notes", `${quotesHeader}\n${newQuoteBlock}\n## Notes`);
-            } else {
-                updatedContent = content + `\n\n${quotesHeader}\n${newQuoteBlock}`;
-            }
-            await this.app.vault.modify(this.file, updatedContent);
+        } catch (error) {
+            console.error('Could not add the quote', error);
+            new Notice('The quote could not be added.');
+            return;
         }
 
         this.close();
