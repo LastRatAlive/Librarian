@@ -27,7 +27,8 @@ Librarian transforms Obsidian into a sophisticated reading journal. It automates
 - **Book Gallery**: See your whole library as a grid of covers, with search, status and shelf filters, and sorting.
 - **Bookshelves**: Group books into your own shelves, such as "Reference" or "2024 Queue", and browse them in the sidebar.
 - **Reading Stats**: See the pages and books you've read, your average rating, and how many books got each star. You can also look up a date range.
-- **Reading Challenge**: Set a yearly reading goal and compare it with previous years.
+- **Reading Challenge**: Set a reading goal for each year and compare it with previous years.
+- **Year in Books**: A card for any year with your books, pages, average rating, reading challenge, highlights, and every cover you finished. Save it as an image or take a screenshot to share it.
 
 ### Quotes
 - **Quick Capture**: Save quotes with page numbers and tags.
